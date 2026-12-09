@@ -1,6 +1,6 @@
 // Naikkan VERSI setiap kali fail portal dikemas kini.
-const VERSI = 'erph-1.13';
-const FAIL = ['./', 'index.html', 'tetapan.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
+const VERSI = 'erph-1.14';
+const FAIL = ['./', 'index.html', 'tetapan.js', 'identiti-bilik.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSI).then((c) => c.addAll(FAIL)).then(() => self.skipWaiting()));
