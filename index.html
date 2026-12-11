@@ -266,7 +266,7 @@
     <button id="pasang" class="btn penuh pasang" type="button"><span class="ikonP" aria-hidden="true">e-RPH</span>Pasang aplikasi di telefon</button>
     <div id="caraPasang" class="notaP" hidden></div>
   </div>
-  <footer>Untuk kegunaan guru SMK Bugaya II, Semporna sahaja<br>Log masuk sekali: ID dan kata laluan Sekolah Maya untuk semua bilik.<br><span class="versi">Versi 1.22</span></footer>
+  <footer>Untuk kegunaan guru SMK Bugaya II, Semporna sahaja<br>Log masuk sekali: ID dan kata laluan Sekolah Maya untuk semua bilik.<br><span class="versi">Versi 1.23</span></footer>
 </section>
 
 <section id="tukar" class="kad pergi" hidden aria-labelledby="tukarTajuk">
@@ -283,7 +283,7 @@
     <button class="btn utama penuh" type="submit">Simpan dan teruskan</button>
     <p class="ralat" id="mesejTukar" role="alert"></p>
   </form>
-  <footer>Jangan gunakan ID anda dalam kata laluan. Kata laluan disimpan dalam bentuk tersulit.<br><span class="versi">Versi 1.22</span></footer>
+  <footer>Jangan gunakan ID anda dalam kata laluan. Kata laluan disimpan dalam bentuk tersulit.<br><span class="versi">Versi 1.23</span></footer>
 </section>
 
 <section id="pilih" class="kad pergi" hidden aria-labelledby="pilihTajuk">
@@ -504,7 +504,7 @@ function kord(s){var m=/^([A-G])([#b]?)(.*)$/.exec(s),r=48+NAMA_AKAR[m[1]]+(m[2]
   var n=iv.map(function(i){var x=r+12+i;while(x>72)x-=12;while(x<55)x+=12;return x}).sort(function(a,b){return a-b});
   return{r:r,iv:iv,n:n,pc:iv.map(function(i){return(r+i)%12})}}
 var GAYA=[
- {nama:"Pop Ceria",bpm:116,akar:60,sk:"maj",ayun:0,prog:["C","G","Am","F","C","G","F","G"],intro:["C","G"],akhir:["F","C"],
+ {nama:"Kpop Ballad",bpm:116,akar:60,sk:"maj",ayun:0,prog:["C","G","Am","F","C","G","F","G"],intro:["C","G"],akhir:["F","C"],
   bentuk:[[0,1,2,2,4,4,3,2,1,2],[4,4,5,4,3,2,1,2,3,4],[0,1,2,2,4,4,3,2,1,2],[4,5,4,3,2,1,1,0]],
   bar:function(d,t,b,c,k){var bt=k.bt;for(var i=0;i<8;i++)hat(d,t+i*bt/2,i%2?.03:.05);kik(d,t,.55);kik(d,t+bt*2,.55);kik(d,t+bt*2.5,.4);snare(d,t+bt,.3);snare(d,t+bt*3,.3);
    for(i=0;i<8;i++)nota({d:d,t:t+i*bt/2,f:hz(c.r-12),jenis:"sawtooth",dur:bt*.4,v:.09,lp:520,r:.05});
