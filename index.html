@@ -266,7 +266,7 @@
     <button id="pasang" class="btn penuh pasang" type="button"><span class="ikonP" aria-hidden="true">e-RPH</span>Pasang aplikasi di telefon</button>
     <div id="caraPasang" class="notaP" hidden></div>
   </div>
-  <footer>Untuk kegunaan guru SMK Bugaya II, Semporna sahaja<br>Log masuk sekali: ID dan kata laluan Sekolah Maya untuk semua bilik.<br><span class="versi">Versi 1.23</span></footer>
+  <footer>Untuk kegunaan guru SMK Bugaya II, Semporna sahaja<br>Log masuk sekali: ID dan kata laluan Sekolah Maya untuk semua bilik.<br><span class="versi">Versi 1.24</span></footer>
 </section>
 
 <section id="tukar" class="kad pergi" hidden aria-labelledby="tukarTajuk">
@@ -283,7 +283,7 @@
     <button class="btn utama penuh" type="submit">Simpan dan teruskan</button>
     <p class="ralat" id="mesejTukar" role="alert"></p>
   </form>
-  <footer>Jangan gunakan ID anda dalam kata laluan. Kata laluan disimpan dalam bentuk tersulit.<br><span class="versi">Versi 1.23</span></footer>
+  <footer>Jangan gunakan ID anda dalam kata laluan. Kata laluan disimpan dalam bentuk tersulit.<br><span class="versi">Versi 1.24</span></footer>
 </section>
 
 <section id="pilih" class="kad pergi" hidden aria-labelledby="pilihTajuk">
@@ -382,7 +382,7 @@
 (function(){
 "use strict";
 var AC=window.AudioContext||window.webkitAudioContext,ctx=null,kom,utama,gMuzik,gKesan,gLagu,rev,tunda,bisingBuf,
-mod=0,latarMahu=false,laguAktif=0,latarJam=0,latarLangkah=0,latarMasa=0,langkahKiri=false,kosong=function(){};
+mod=0,latarMahu=false,laguAktif=0,soloN=0,rMuzik,tMuzik,rKesan,tKesan,latarJam=0,latarLangkah=0,latarMasa=0,langkahKiri=false,kosong=function(){};
 try{mod=parseInt(localStorage.getItem("erph_bunyi"),10)||0}catch(e){}
 if(!(mod>=0&&mod<=2))mod=0;
 var NAMA_MOD=["Bunyi: semua","Bunyi: kesan sahaja (muzik latar dimatikan)","Bunyi: senyap"],IKON_MOD=["\u{1F50A}","\u{1F509}","\u{1F507}"];
@@ -397,6 +397,8 @@ function sediakan(){
   utama=ctx.createGain();utama.gain.value=.9;utama.connect(kom);
   rev=ctx.createConvolver();rev.buffer=impuls(2.4);var rg=bus(.32);rev.connect(rg);
   tunda=ctx.createDelay(1.2);tunda.delayTime.value=.32;var tl=ctx.createBiquadFilter();tl.type="lowpass";tl.frequency.value=2600;var tb=ctx.createGain();tb.gain.value=.34;tunda.connect(tl);tl.connect(tb);tb.connect(tunda);var to=bus(.55);tl.connect(to);
+  /* hantaran gema muzik latar dan kesan melalui pintu sendiri, supaya gemanya turut senyap semasa Sir Azwan menyanyi */
+  rMuzik=bus(1,rev);tMuzik=bus(1,tunda);rKesan=bus(1,rev);tKesan=bus(1,tunda);
   gMuzik=bus(0);gKesan=bus(0);gLagu=bus(0);
   var n=ctx.sampleRate,bb=ctx.createBuffer(1,n,n),d=bb.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;bisingBuf=bb;
   setMod(mod,true);
@@ -405,20 +407,26 @@ function sediakan(){
 function seting(g,v,t){g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(v,ctx.currentTime,t||.25)}
 function kemaskini(){
   if(!ctx)return;
-  seting(gKesan,mod<2?.5:0,.05);
+  var solo=soloN>0;
+  seting(gKesan,mod<2&&!solo?.5:0,.05);
+  seting(rKesan,solo?0:1,.05);seting(tKesan,solo?0:1,.05);
   seting(gLagu,mod<2?.62:0,.05);
   var hidup=latarMahu&&mod===0&&!laguAktif;
-  seting(gMuzik,hidup?.26:0,laguAktif?.35:.9);
+  seting(gMuzik,hidup?.26:0,laguAktif?.35:.9);seting(rMuzik,hidup?1:0,laguAktif?.35:.9);seting(tMuzik,hidup?1:0,laguAktif?.35:.9);
   if(hidup&&!latarJam){latarMasa=ctx.currentTime+.1;latarJam=setInterval(jadualLatar,60)}
-  if(!hidup&&latarJam&&!laguAktif){var j=latarJam;setTimeout(function(){if(!(latarMahu&&mod===0&&!laguAktif)&&latarJam===j){clearInterval(j);latarJam=0}},3000)}
+  if(!hidup&&latarJam){var j=latarJam;setTimeout(function(){if(!(latarMahu&&mod===0&&!laguAktif)&&latarJam===j){clearInterval(j);latarJam=0}},3000)}
 }
+/* Solo: semasa lagu benar-benar berbunyi, semua bunyi lain (kesan dan gemanya; muzik latar sudah senyap sejak lagu dipilih) disenyapkan;
+   dipulihkan apabila lagu tamat atau dihentikan. Bunyi.solo() membolehkan skrip lain (jam-bilik.js) turut diam. */
+function soloMula(h){if(h._solo)return;h._solo=1;soloN++;kemaskini()}
+function soloTamat(h){if(!h._solo)return;h._solo=0;soloN=Math.max(0,soloN-1);kemaskini()}
 function setMod(m,senyap){mod=m;try{localStorage.setItem("erph_bunyi",String(m))}catch(e){}kemaskini();var b=document.getElementById("btnBunyi");if(b){b.textContent=IKON_MOD[m];b.setAttribute("aria-label",NAMA_MOD[m]);b.title=NAMA_MOD[m]}}
 
 /* ---------- alat asas ---------- */
 function hz(m){return 440*Math.pow(2,(m-69)/12)}
-function sambung(n,o){var g=o.d;if(o.pan&&ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=o.pan;n.connect(p);p.connect(g)}else n.connect(g);
-  if(o.rev){var r=ctx.createGain();r.gain.value=o.rev;n.connect(r);r.connect(rev)}
-  if(o.tunda){var t=ctx.createGain();t.gain.value=o.tunda;n.connect(t);t.connect(tunda)}}
+function sambung(n,o){var g=o.d,lagu=g&&g._lagu,muzik=g===gMuzik;if(o.pan&&ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=o.pan;n.connect(p);p.connect(g)}else n.connect(g);
+  if(o.rev){var r=ctx.createGain();r.gain.value=o.rev;n.connect(r);r.connect(lagu?rev:muzik?rMuzik:rKesan)}
+  if(o.tunda){var t=ctx.createGain();t.gain.value=o.tunda;n.connect(t);t.connect(lagu?tunda:muzik?tMuzik:tKesan)}}
 function nota(o){
   var t=Math.max(o.t,ctx.currentTime),dur=o.dur,a=o.a||.005,r=o.r||.08,v=o.v||.2,os=ctx.createOscillator(),g=ctx.createGain(),n=os;
   os.type=o.jenis||"sine";
@@ -452,7 +460,7 @@ function gong(d,t,f,v){var p=[[1,1,3.2],[2.01,.35,2.2],[2.76,.18,1.1],[4.1,.07,.
 function loceng(d,t,f,v){nota({d:d,t:t,f:f,dur:.02,v:v||.08,a:.002,r:.7,rev:.25});nota({d:d,t:t,f:f*2.76,dur:.01,v:(v||.08)*.4,a:.001,r:.22});nota({d:d,t:t,f:f*5.4,dur:.005,v:(v||.08)*.15,a:.001,r:.08})}
 
 /* ---------- kesan bunyi UI ---------- */
-function sedia(){return sediakan()&&mod<2&&ctx.state==="running"}
+function sedia(){return sediakan()&&mod<2&&!soloN&&ctx.state==="running"}
 var Kesan={
   klik:function(){if(!sedia())return;var t=ctx.currentTime;nota({d:gKesan,t:t,f:1450,f0:2100,glide:.025,jenis:"square",dur:.025,v:.05,lp:4200,r:.03});nota({d:gKesan,t:t+.012,f:3100,dur:.012,v:.025,r:.02})},
   pintu:function(buka){if(!sedia())return;var t=ctx.currentTime;
@@ -582,16 +590,16 @@ function nyanyiJana(k,lirik,cb){
   var L=bina(k,lirik),masa=[],henti=false,dimula=false,ada=sediakan()&&mod<2,sb=null,jam=0,t0=0,bSeterus=0,keadaan={bt:L.bt},siap=0,tunggu=0;
   var h={bpm:L.G.bpm,tempoh:L.tempoh,nama:L.G.nama,henti:function(semulajadi){if(henti)return;henti=true;masa.forEach(clearTimeout);clearTimeout(siap);clearTimeout(tunggu);jam&&clearInterval(jam);
     if(sb&&!semulajadi){sb.gain.setTargetAtTime(0,ctx.currentTime,.08);var s2=sb;setTimeout(function(){try{s2.disconnect()}catch(e){}},800)}
-    laguKini===h&&(laguKini=null);laguAktif=Math.max(0,laguAktif-1);setTimeout(kemaskini,semulajadi?400:0)}};
+    laguKini===h&&(laguKini=null);soloTamat(h);laguAktif=Math.max(0,laguAktif-1);setTimeout(kemaskini,semulajadi?400:0)}};
   laguKini=h;laguAktif++;kemaskini();
   function mula(buf){
-    if(henti||dimula)return;dimula=true;clearTimeout(tunggu);
+    if(henti||dimula)return;dimula=true;clearTimeout(tunggu);soloMula(h);
     var mulaP=performance.now()+450;
     cb.mula&&cb.mula(mulaP,L.G.bpm,0);
     L.baris.forEach(function(b,j){masa.push(setTimeout(function(){!henti&&cb.baris&&cb.baris(j,b.teks,b.dur)},450+b.t*1e3))});
     if(ada){
       if(ctx.state!=="running")ctx.resume();
-      sb=ctx.createGain();sb.gain.value=1;sb.connect(gLagu);t0=ctx.currentTime+.45;
+      sb=ctx.createGain();sb._lagu=1;sb.gain.value=1;sb.connect(gLagu);t0=ctx.currentTime+.45;
       if(buf){var src=ctx.createBufferSource(),vg=ctx.createGain();src.buffer=buf;vg.gain.value=1.2;src.connect(vg);vg.connect(sb);var vr=ctx.createGain();vr.gain.value=.22;vg.connect(vr);vr.connect(rev);src.start(t0)}
       var jadual=function(){
         if(henti)return;
@@ -629,18 +637,19 @@ function nyanyi(k,lirik,cb){
   if(ada){try{src=ctx.createMediaElementSource(au);gg=ctx.createGain();gg.gain.value=sebenar?1.6:0;src.connect(gg);gg.connect(gLagu);var rr=ctx.createGain();rr.gain.value=.06;gg.connect(rr);rr.connect(rev)}catch(e){src=null}}
   if(!src)au.volume=mod<2?1:0;
   laguAktif++;kemaskini();
-  var h={bpm:M.bpm,nama:M.nama,henti:function(semulajadi){if(henti)return;henti=true;window.__baladNy=false;clearTimeout(laguTm);
+  var h={bpm:M.bpm,nama:M.nama,henti:function(semulajadi){if(henti)return;henti=true;window.__baladNy=false;clearTimeout(laguTm);soloTamat(h);
     if(dalam){dalam.henti(semulajadi)}else{
       if(gg&&!semulajadi){gg.gain.setTargetAtTime(0,ctx.currentTime,.12);setTimeout(function(){au.pause()},700)}else au.pause();
       laguAktif=Math.max(0,laguAktif-1);setTimeout(kemaskini,semulajadi?400:0)}
     laguKini===h&&(laguKini=null)}};
-  function gagal(){if(dimula||henti||dalam)return;try{au.pause()}catch(e){}laguAktif=Math.max(0,laguAktif-1);dalam=nyanyiJana(k,lirik,cb)}
+  function gagal(){if(dimula||henti||dalam)return;try{au.pause()}catch(e){}soloTamat(h);laguAktif=Math.max(0,laguAktif-1);dalam=nyanyiJana(k,lirik,cb)}
   au.addEventListener("playing",function(){if(!sebenar||dimula||henti)return;dimula=true;cb.mula&&cb.mula(performance.now()-au.currentTime*1e3,M.bpm,M.fasa)});
   au.addEventListener("ended",function(){if(henti)return;h.henti(true);cb.tamat&&cb.tamat()});
   au.addEventListener("error",gagal);
   if(!sebenar){if(!src)au.muted=true;var pk=au.play();pk&&pk.then&&pk.then(function(){if(!sebenar){au.pause();au.currentTime=0}}).catch(function(){});
-    laguTm=setTimeout(function(){if(henti)return;sebenar=true;au.muted=false;gg&&gg.gain.setValueAtTime(1.6,ctx.currentTime);try{au.currentTime=0}catch(e){}var p2=au.play();p2&&p2.catch&&p2.catch(gagal)},cb.tunda);
+    laguTm=setTimeout(function(){if(henti)return;sebenar=true;soloMula(h);au.muted=false;gg&&gg.gain.setValueAtTime(1.6,ctx.currentTime);try{au.currentTime=0}catch(e){}var p2=au.play();p2&&p2.catch&&p2.catch(gagal)},cb.tunda);
     laguKini=h;return h}
+  soloMula(h);
   var pr=au.play();pr&&pr.catch&&pr.catch(function(e){if(e&&e.name==="NotAllowedError"){var sekali=function(){document.removeEventListener("pointerdown",sekali,true);!henti&&au.play().catch(gagal)};document.addEventListener("pointerdown",sekali,true)}else gagal()});
   laguKini=h;return h
 }
@@ -662,6 +671,7 @@ window.Bunyi={
   klik:Kesan.klik,pintu:Kesan.pintu,sorak:Kesan.sorak,hilang:Kesan.hilang,pentas:Kesan.pentas,langkah:Kesan.langkah,tekan:Kesan.tekan,zum:Kesan.zum,
   latar:function(on){latarMahu=!!on;if(on)sediakan();kemaskini()},
   nyanyi:nyanyi,gaya:LAGU.map(function(g){return g.nama}),jenis:GAYA.map(function(g){return g.nama}),
+  solo:function(){return soloN>0},
   mod:function(){return mod},kitar:function(){setMod((mod+1)%3);return mod},
   _bina:bina,_suku:sukuKata
 };
