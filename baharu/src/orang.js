@@ -32,6 +32,8 @@ export function gelembung(teks) {
   s.center.set(0.5, 0); s.renderOrder = 11; return s;
 }
 
+/** Tekstur kulit lelaki lebih perang daripada perempuan: watak NPC lelaki dicerahkan supaya setara. */
+const cerahkan = (a, w) => { if (w.k !== 'L') return; a.objek.traverse((o) => { if (o.name === 'body') { const c = o.material.color; c.r *= 1.3; c.g *= 1.62; c.b *= 1.9; } }); };
 /** Orang dengan antara muka tetap; badan dimuatkan di latar belakang. ringan: butiran rendah untuk penonton. */
 export function orang(watak, { ringan = false } = {}) {
   const g = new T.Group(), pegang = [new T.Group(), new T.Group()], Q = { aksi: null, mula: 0, isyarat: null, isyaratHabis: 0, tampak: true, lompatN: 0 };
@@ -43,7 +45,7 @@ export function orang(watak, { ringan = false } = {}) {
   function tetapkan(w) {
     const v = ++versi; beratur++; giliran = giliran.then(async () => {
       if (v !== versi) return; const a = av && av.k === w.k ? av : Object.assign(await avatarModular(w.k), { k: w.k }); if (v !== versi) { if (a !== av) a.buang(); return; }
-      if (ringan) a.ringan(true); if (await a.pakai([w.kepala, w.baju]) === false) return; a.kulit(w.kulit); if (w.npc) a.R.larang = 'belakang'; if (v !== versi) { if (a !== av) a.buang(); return; }
+      if (ringan) a.ringan(true); if (await a.pakai([w.kepala, w.baju]) === false) return; a.kulit(w.kulit); if (w.npc || w.cerah) cerahkan(a, w); if (w.npc) a.R.larang = 'belakang'; if (v !== versi) { if (a !== av) a.buang(); return; }
       if (a !== av) { av?.buang(); av = a; a.letak(0, 0, 0); g.add(a.objek); pasangTangan(a); if (w.spek) pasangSpek(a); }
       await new Promise((f) => setTimeout(f, 30));
     }).catch((e) => { console.warn('Avatar gagal dimuatkan', e); }).finally(() => { beratur--; }); return giliran;

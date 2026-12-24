@@ -1,5 +1,7 @@
 // Susun atur Bilik e-RPH: ukuran, pintu, halangan dan kawasan jejak sama seperti versi asal supaya semua laluan kekal.
 const PI = Math.PI;
+/** Warna kulit cerah untuk semua watak NPC. */
+export const CERAH = '#f3cfae';
 export const TINGGI = 3.4, LEBAR_PINTU = 1.9, TINGGI_PINTU = 2.5, LORONG = 0.45;
 export const SOFA = [{ x1: -3.9, x2: -2.1, z1: 1.9, z2: 3.1 }, { x1: 2.1, x2: 3.9, z1: 1.9, z2: 3.1 }];
 export const BIDANG = [
@@ -13,10 +15,10 @@ export const SUBJEK = {
   bahasa: ['Bahasa Melayu', 'Bahasa Inggeris', 'Kesusasteraan Melayu Komunikatif'], stem: ['Matematik', 'Sains', 'Biologi', 'Fizik', 'Kimia', 'Matematik Tambahan'],
   votek: ['RBT', 'SRT', 'Sains Komputer', 'Asas Sains Komputer', 'Perniagaan', 'Ekonomi'], kemanusiaan: ['Sejarah', 'Geografi', 'Pendidikan Islam', 'Tasawwur Islam', 'PSV', 'PJPK'] };
 export const KETUA = [
-  { id: 'azwan', kerja: 'taip', bilik: 'bahasa', nama: 'Sir Azwan', peranan: 'Ketua Bidang Bahasa', watak: { k: 'L', jenis: 'lelaki', kepala: 'rambut-tepi', baju: 'l-coklat', kulit: '#c68e62' }, meja: { x: 2.45, z: 2, r: -PI / 2 } },
-  { id: 'ruslina', kerja: 'tulis', bilik: 'stem', nama: 'Cikgu Ruslina', peranan: 'Ketua Bidang STEM', watak: { k: 'P', jenis: 'tudung', kepala: 'tudung-shawl', baju: 'kurung-minimal', kulit: '#e0b089' }, meja: { x: 2.95, z: 2, r: -PI / 2 } },
-  { id: 'sapiullah', kerja: 'taip', bilik: 'votek', nama: 'Cikgu Sapiullah', peranan: 'Ketua Bidang Votek', watak: { k: 'L', jenis: 'lelaki', kepala: 'rambut-pendek', baju: 'l-moden', kulit: '#9a6844' }, meja: { x: 2.95, z: 2, r: -PI / 2 } },
-  { id: 'norain', kerja: 'tulis', bilik: 'kemanusiaan', nama: 'Cikgu Norain', peranan: 'Ketua Bidang Kemanusiaan', watak: { k: 'P', jenis: 'tudung', kepala: 'tudung-bawal', baju: 'kurung-songket', kulit: '#e0b089' }, meja: { x: 3.45, z: 2, r: -PI / 2 } }];
+  { id: 'azwan', kerja: 'taip', bilik: 'bahasa', nama: 'Sir Azwan', peranan: 'Ketua Bidang Bahasa', watak: { k: 'L', jenis: 'lelaki', kepala: 'rambut-tepi', baju: 'l-coklat', kulit: CERAH }, meja: { x: 2.45, z: 2, r: -PI / 2 } },
+  { id: 'ruslina', kerja: 'tulis', bilik: 'stem', nama: 'Cikgu Ruslina', peranan: 'Ketua Bidang STEM', watak: { k: 'P', jenis: 'tudung', kepala: 'tudung-shawl', baju: 'kurung-minimal', kulit: CERAH }, meja: { x: 2.95, z: 2, r: -PI / 2 } },
+  { id: 'sapiullah', kerja: 'taip', bilik: 'votek', nama: 'Cikgu Sapiullah', peranan: 'Ketua Bidang Votek', watak: { k: 'L', jenis: 'lelaki', kepala: 'rambut-pendek', baju: 'l-moden', kulit: CERAH }, meja: { x: 2.95, z: 2, r: -PI / 2 } },
+  { id: 'norain', kerja: 'tulis', bilik: 'kemanusiaan', nama: 'Cikgu Norain', peranan: 'Ketua Bidang Kemanusiaan', watak: { k: 'P', jenis: 'tudung', kepala: 'tudung-bawal', baju: 'kurung-songket', kulit: CERAH }, meja: { x: 3.45, z: 2, r: -PI / 2 } }];
 /** Titik setempat bilik -> titik dunia. */
 export function keDunia(b, x, z) { const c = Math.cos(b.ry), s = Math.sin(b.ry); return { x: b.x + x * c + z * s, z: b.z - x * s + z * c }; }
 export function kotakDunia(b, t) { const p = keDunia(b, t.x1, t.z1), q = keDunia(b, t.x2, t.z2); return { x1: Math.min(p.x, q.x), x2: Math.max(p.x, q.x), z1: Math.min(p.z, q.z), z2: Math.max(p.z, q.z) }; }

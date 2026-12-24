@@ -15,3 +15,8 @@
 - Tepi pintu tidak berkelip: bukaan dinding lebih lebar daripada bingkai.
 - Guru di meja menaip atau menulis (`kerja` dalam `susun.js`), duduk tegak; NPC tidak meletak tangan ke belakang.
 - Semua permukaan tempat duduk 0.42 m.
+
+## 2.0.4
+- Berjalan 2.5 m/s tanpa joging; butang **Lari** di skrin (atau Shift) untuk berlari 4.4 m/s.
+- Semua NPC berkulit cerah (`CERAH` dalam `susun.js`, `cerahkan` dalam `orang.js`); NPC wanita bertudung kecuali Teacher Martha.
+- Petak lantai bercahaya semasa berjalan dibuang.

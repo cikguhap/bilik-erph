@@ -7,7 +7,7 @@ html, body { background: #15181c; } #muat { background: #15181c; font-size: 17px
 #atas .btn, #bawah .btn, #zum button { background: var(--kaca); color: #fff; border: 1px solid var(--garis); box-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-weight: 650; }
 #atas .btn { min-height: 44px; } #atas .btn:hover, #bawah .btn:hover { background: rgba(46,54,63,.9); transform: none; }
 #bawah .btn { min-height: 50px; } @media (min-aspect-ratio: 9/10) { #bawah .btn { min-width: 140px; } } #bawah .btn.utama, #btnKeHub { background: var(--emas); border-color: var(--emas); color: #241a08; } #bawah .btn.utama:hover { background: #f0c47c; }
-#zum button { font-size: 24px; font-weight: 500; } #zum button:active, #bawah .btn:active { transform: scale(.97); }
+#zum button { font-size: 24px; font-weight: 500; } #zum #btnLari { font-size: 14px; font-weight: 700; } #zum #btnLari[aria-pressed="true"] { background: var(--emas); border-color: var(--emas); color: #241a08; } #zum button:active, #bawah .btn:active { transform: scale(.97); }
 #bedik { background: rgba(20,24,29,.36); border: 1.5px solid rgba(255,255,255,.5); box-shadow: none; } #bedik.aktif { background: rgba(20,24,29,.5); } #bedikTombol { background: rgba(255,255,255,.93); box-shadow: none; }
 #petunjuk { background: var(--kaca); } #panelLagu { background: rgba(20,24,29,.9); border-color: var(--garis); box-shadow: none; } #panelLagu.diseret { box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 #sambut strong { font-weight: 700; } #sambut small { text-transform: none; letter-spacing: 0; } #tiraiHub { background: #15181c; } #tiraiHub p { color: #fff; letter-spacing: 0; }

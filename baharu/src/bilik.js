@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { KEPALA, PAKAIAN, KULIT } from '/virtual-school/baharu/src/avatar.js';
+import { LAJU_JALAN, LAJU_LARI, KEPALA, PAKAIAN } from '/virtual-school/baharu/src/avatar.js';
 import { TARI, LUCU, sahTari } from '/virtual-school/baharu/src/tari.js';
 import { wataktersimpan, kongsiWatak, pemilihWatak } from '/virtual-school/baharu/src/watak.js';
 import { buatRakan } from '/virtual-school/baharu/src/rakan.js';
-import { TINGGI, BIDANG, BILIK, SUBJEK, KETUA, keDunia, bilikDi, boleh } from './susun.js';
+import { CERAH, TINGGI, BIDANG, BILIK, SUBJEK, KETUA, keDunia, bilikDi, boleh } from './susun.js';
 import { HURUF, bahan, kotak, silinder, kump, satah, tambah, bahanBiasa, kanvas, cahayaBulat } from './alat3d.js';
 import { orang, sedangMuat } from './orang.js';
 import { bina } from './dunia.js';
@@ -255,7 +255,7 @@ function jalanKe(i, { hadap: t = null, auto: e = true } = {}) {
   henti(false), bangun(), laluan.titik = i.map((r) => ({ x: r.x, z: r.z, bebas: !!r.bebas })), laluan.hadap = t, laluan.auto = e, laluan.sekat = 0;
   let n = 0, s = pemain.g.position;
   for (let r of laluan.titik) n += Math.hypot(r.x - s.x, r.z - s.z), s = r;
-  return laluan.laju = Math.min(5, Math.max(2.8, n / 3.2)), arah.hadap = null, new Promise((r) => {
+  return laluan.laju = LAJU_JALAN, arah.hadap = null, new Promise((r) => {
     laluan.selesai = r;
   });
 }
@@ -555,8 +555,8 @@ function Penonton() {
 function sediaPenonton() {
   const P = window.__pt; if (!P || P.pen) return; P.pen = []; const w = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#c084fc", "#fb923c", "#60a5fa", "#f87171"];
   for (let j = 0; j < [8, 10, 12, 14][tahap]; j++) {
-    const jenis = ["lelaki", "tudung", "rambut"][j % 3], n = j / 3 | 0, k = KEPALA[jenis], b = PAKAIAN[jenis], c = w[j % w.length];
-    const o = orang({ jenis, k: jenis === "lelaki" ? "L" : "P", kepala: k[n % 3][0], baju: b[(n + 1) % 4][0], kulit: KULIT[(j * 2 + 1) % 4] }, { ringan: true });
+    const jenis = ["lelaki", "tudung"][j % 2], n = j / 2 | 0, k = KEPALA[jenis], b = PAKAIAN[jenis], c = w[j % w.length];
+    const o = orang({ jenis, k: jenis === "lelaki" ? "L" : "P", kepala: k[n % 4][0], baju: b[(n + 1) % b.length][0], kulit: CERAH, cerah: 1 }, { ringan: true });
     o.pegang[1].add(Stik(c)); o.g.visible = false; dunia.adegan.add(o.g); P.pen.push({ w: o, c, j, aktif: false, hilang: 0 });
   }
 }
@@ -572,18 +572,7 @@ function PanelLagu(k, L) {
   }, e.hidden = false;
 }
 function BinaKesan() {
-  let JW = { tamu: "#22d3ee", bahasa: "#fb923c", stem: "#60a5fa", votek: "#4ade80", kemanusiaan: "#c084fc" }, tx = kanvas(128, 128, (c, w, h) => {
-    let g2 = c.createRadialGradient(64, 64, 8, 64, 64, 92);
-    g2.addColorStop(0, "rgba(255,255,255,.12)"), g2.addColorStop(1, "rgba(255,255,255,.5)"), c.fillStyle = g2, c.fillRect(6, 6, 116, 116), c.shadowColor = "#fff", c.shadowBlur = 14, c.strokeStyle = "#fff", c.lineWidth = 5, c.strokeRect(8, 8, 112, 112), c.shadowBlur = 0, c.lineWidth = 2, c.strokeStyle = "rgba(255,255,255,.7)", c.strokeRect(22, 22, 84, 84);
-    for (let [x, y] of [[22, 22], [106, 22], [22, 106], [106, 106]]) c.fillStyle = "#fff", c.fillRect(x - 4, y - 4, 8, 8);
-  }), gm = new PlaneGeometry(0.48, 0.48);
-  gm.rotateX(-Math.PI / 2);
-  let kolam = [];
-  for (let k = 0; k < 18; k++) {
-    let m = new Mesh(gm, new MeshBasicMaterial({ map: tx, color: "#22d3ee", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
-    m.visible = false, m.renderOrder = 2, m.userData.pentas = 1, dunia.adegan.add(m), kolam.push({ m, k: null, h: 0 });
-  }
-  window.__jb = { kolam, px: 0, pz: 0, jarak: 0, kini: null, JW };
+  window.__jb = { px: 0, pz: 0, jarak: 0 };
   let a = ketua.find((c) => c.d.id === "azwan");
   if (!a || !a.tp) return;
   let r = BILIK.bahasa, co = Math.cos(r.ry), si2 = Math.sin(r.ry), b = a.tp.berdiri, dx = b.x - r.x, dz = b.z - r.z, lx = dx * co - dz * si2, lz = dx * si2 + dz * co, g = new Group();
@@ -613,20 +602,6 @@ function KesanBingkai(i, t) {
       d < 0.6 && (J.jarak += d, gerak = d / Math.max(i, 1e-3) > 0.5);
     }
     J.px = p.x, J.pz = p.z, gerak ? J.jarak > 0.7 && (J.jarak = 0, window.Bunyi && Bunyi.langkah()) : J.jarak = Math.min(J.jarak, 0.5);
-    let kunci = null;
-    if (gerak) {
-      let id = bilikDi(p.x, p.z), r = BILIK[id], c = Math.cos(r.ry), s = Math.sin(r.ry), dx = p.x - r.x, dz = p.z - r.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
-      if (Math.abs(lx) < r.w / 2 && Math.abs(lz) < r.d / 2) {
-        let ix = Math.floor((lx + r.w / 2) / 0.5), iz = Math.floor((r.d / 2 - lz) / 0.5);
-        if (kunci = id + ":" + ix + ":" + iz, kunci !== J.kini) {
-          let m = J.kolam.find((o) => o.k === kunci) || J.kolam.reduce((a, o) => o.h < a.h ? o : a), w = keDunia(r, -r.w / 2 + (ix + 0.5) * 0.5, r.d / 2 - (iz + 0.5) * 0.5);
-          m.k = kunci, m.m.position.set(w.x, 0.022, w.z), m.m.rotation.y = r.ry, m.m.material.color.set(J.JW[id]);
-        }
-        J.kini = kunci;
-      }
-    }
-    gerak || (J.kini = null);
-    for (let o of J.kolam) o.h = o.k === kunci && kunci ? Math.min(1, o.h + i * 9) : Math.max(0, o.h - i * 1.25), o.m.material.opacity = 0.26 * o.h * o.h, o.m.visible = o.h > 0.01;
   }
   let P = window.__pt;
   if (P) {
@@ -745,7 +720,7 @@ function aksi(i) {
   if (!pemain || !sudahMasuk || mod !== "main") return;
   let t = jam();
   if (kekunci.clear(), i === "lari") {
-    lari = !lari, maklum("Lari: " + (lari ? "On" : "Off"));
+    lari = !lari, kemasLari(), maklum(lari ? "Mod lari dihidupkan" : "Mod berjalan");
     return;
   }
   if (i === "lompat") {
@@ -777,6 +752,8 @@ function aksi(i) {
   pemain.aksi(i, t);
   if (TARIAN.has(i) || i === "duduk_lantai") kam.depan = arah.yaw + Math.PI - 0.55;
 }
+/** Butang Lari di skrin mengikut keadaan semasa. */
+const kemasLari = () => { const b = el("btnLari"); b.setAttribute("aria-pressed", String(lari)); };
 function kemasAksi() {
   let i = pemain ? pemain.aksiKini() : null;
   for (let t of el("aksiPanel").querySelectorAll("[data-aksi]")) {
@@ -888,7 +865,7 @@ function sediaInput() {
   };
   i.addEventListener("pointerup", a), i.addEventListener("pointercancel", a), i.addEventListener("wheel", (h) => {
     mod === "main" && (zum = r(zum + Math.sign(h.deltaY) * 0.1));
-  }, { passive: true }), el("zumMasuk").onclick = () => {
+  }, { passive: true }), el("btnLari").onclick = (ev) => { ev.currentTarget.blur(); aksi("lari"); }, el("zumMasuk").onclick = () => {
     zum = r(zum - 0.15);
   }, el("zumKeluar").onclick = () => {
     zum = r(zum + 0.15);
@@ -959,7 +936,7 @@ function gerakPemain(i, t) {
         boleh(e.x - g * z, e.z - b * z) && (e.x -= g * z, e.z -= b * z);
       }
     }
-    let f = 3.2 * gandaLaju() * i / Math.max(1, p), v = e.x + _ * f, E = e.z + x * f;
+    let f = LAJU_JALAN * gandaLaju() * i / Math.max(1, p), v = e.x + _ * f, E = e.z + x * f;
     boleh(v, e.z) && (e.x = v), boleh(e.x, E) && (e.z = E), arah.yaw += beza(arah.yaw, Math.atan2(_, x)) * Math.min(1, i * 12);
   } else if (laluan.titik.length) {
     let d = laluan.titik[0], m = d.x - e.x, _ = d.z - e.z, x = Math.hypot(m, _);
@@ -1105,7 +1082,7 @@ function Stik(c) {
 }
 let TENGAH, dunia, pemain, pelukis, kamera, penanda, sinar, sinarKam, sudahMasuk, mod, zum, masaLalu, kawasan, bilaSubjek, namaAkaun, jamSambut, bedik, kekunci, arah, laluan, kam, kamKe, kamLihat, kamArah, lari, tempatDuduk, cahayaTari, rawakAkhir, anjakDialog, pautan, ketua, ketuaBilik, bual, jam, gandaLaju, KEKUNCI_AKSI, beza, tegak, kadBawah, sentuh, maklumatBilik, bergerak, jamPetunjuk, jamMaklum;
   TENGAH = { x: 0, z: 0.6 }, sudahMasuk = false, mod = "latar", zum = 1, masaLalu = 0, kawasan = BILIK.tamu, bilaSubjek = () => {
-  }, namaAkaun = "", jamSambut = 0, bedik = { x: 0, z: 0, tahan: false }, kekunci = /* @__PURE__ */ new Set(), arah = { yaw: Math.PI, laju: 0, hadap: null }, laluan = { titik: [], laju: 3.2, hadap: null, auto: false, selesai: null, sekat: 0 }, kam = { yaw: Math.PI, pitch: 0.3, seretAkhir: -1e9, segera: true, pos: new Vector3(), lihat: new Vector3() }, kamKe = new Vector3(), kamLihat = new Vector3(), kamArah = new Vector3(), lari = false, tempatDuduk = null, cahayaTari = null, rawakAkhir = null, anjakDialog = 0, pautan = () => ({ auto: "", folder: "" }), ketua = KETUA.map((i) => ({ d: i, w: null, tp: null, kena: null, keadaan: "duduk", yaw: 0, sapa: -1e9, tepukAkhir: -1e9, reaksi: null })), ketuaBilik = (i) => ketua.find((t) => t.d.bilik === i), bual = null, jam = () => performance.now() / 1e3, gandaLaju = () => lari && mod === "main" ? 1.6 : 1, KEKUNCI_AKSI = { ShiftLeft: "lari", ShiftRight: "lari", Space: "lompat", Digit1: "twist", Digit2: "sumazau", Digit3: "mengalai", Digit4: "zapin", Digit5: "silat", Digit6: "random", Numpad1: "twist", Numpad2: "sumazau", Numpad3: "mengalai", Numpad4: "zapin", Numpad5: "silat", Numpad6: "random" };
+  }, namaAkaun = "", jamSambut = 0, bedik = { x: 0, z: 0, tahan: false }, kekunci = /* @__PURE__ */ new Set(), arah = { yaw: Math.PI, laju: 0, hadap: null }, laluan = { titik: [], laju: 3.2, hadap: null, auto: false, selesai: null, sekat: 0 }, kam = { yaw: Math.PI, pitch: 0.3, seretAkhir: -1e9, segera: true, pos: new Vector3(), lihat: new Vector3() }, kamKe = new Vector3(), kamLihat = new Vector3(), kamArah = new Vector3(), lari = false, tempatDuduk = null, cahayaTari = null, rawakAkhir = null, anjakDialog = 0, pautan = () => ({ auto: "", folder: "" }), ketua = KETUA.map((i) => ({ d: i, w: null, tp: null, kena: null, keadaan: "duduk", yaw: 0, sapa: -1e9, tepukAkhir: -1e9, reaksi: null })), ketuaBilik = (i) => ketua.find((t) => t.d.bilik === i), bual = null, jam = () => performance.now() / 1e3, gandaLaju = () => lari && mod === "main" ? LAJU_LARI / LAJU_JALAN : 1, KEKUNCI_AKSI = { ShiftLeft: "lari", ShiftRight: "lari", Space: "lompat", Digit1: "twist", Digit2: "sumazau", Digit3: "mengalai", Digit4: "zapin", Digit5: "silat", Digit6: "random", Numpad1: "twist", Numpad2: "sumazau", Numpad3: "mengalai", Numpad4: "zapin", Numpad5: "silat", Numpad6: "random" };
   beza = (i, t) => Math.atan2(Math.sin(t - i), Math.cos(t - i)), tegak = () => window.innerWidth < window.innerHeight, kadBawah = () => matchMedia("(max-aspect-ratio: 9/10)").matches, sentuh = () => !matchMedia("(pointer:fine)").matches, maklumatBilik = (i) => ({ nama: BILIK[i].nama, warna: (BIDANG.find((t) => t.id === i) || {}).warna }), bergerak = () => mod === "main" || mod === "masuk" || mod === "keluar";
   jamPetunjuk = 0;
   jamMaklum = 0;
