@@ -1,6 +1,6 @@
 // Bilik e-RPH (grafik baharu): pergerakan, hologram subjek, Ketua Bidang, konsert Sir Azwan, Aksi, rakan guru dan sesi.
 // Logik asal dikekalkan; dunia (dunia.js), avatar (orang.js) dan pelukis ialah versi realistik Virtual School.
-import { Scene, Group, Mesh, Color, Vector2, Vector3, Raycaster, MathUtils, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget, HalfFloatType, PCFSoftShadowMap, ACESFilmicToneMapping, SRGBColorSpace, CanvasTexture, AdditiveBlending, DoubleSide, PointLight, SpotLight, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, PlaneGeometry, CircleGeometry, RingGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { Quaternion, Scene, Group, Mesh, Color, Vector2, Vector3, Raycaster, MathUtils, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget, HalfFloatType, PCFSoftShadowMap, ACESFilmicToneMapping, SRGBColorSpace, CanvasTexture, AdditiveBlending, DoubleSide, PointLight, SpotLight, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, PlaneGeometry, CircleGeometry, RingGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -271,7 +271,7 @@ function keHologram(i, t) {
   }
   let e = dunia.hologram.find((a) => a.di === i && a.subjek === t);
   if (!e) return;
-  let n = BILIK[i], s = -n.d / 2 + 1.35, r = keDunia(n, e.lx, s);
+  let n = BILIK[i], s = -n.d / 2 + 1.12, r = keDunia(n, e.lx, s);
   boleh(r.x, r.z) || (r = keDunia(n, 0, s)), jalanKe(cariLaluan(r.x, r.z), { hadap: Math.PI + n.ry }).then((a) => {
     a && mod === "main" && tekanHologram(e);
   });
@@ -664,7 +664,7 @@ async function sedia3D() {
   cahayaTari = new Group(); cahayaTari.add(t, e); cahayaTari.userData = { k: 0, kon: t, bulatan: e }; cahayaTari.visible = false; adegan.add(cahayaTari);
   sediaInput(); BinaKesan();
   rakan = buatRakan({ adegan, lokasi: "erph", sembang: "erph", kamera, tahap: () => tahap, had: [-15, 17, -15, 6], bilaMesej: (m) => pemain.cakap(m, 6), papar: (r) => bergerak() && !window.__lp && dunia.kumpulan[bilikDi(r.x, r.z)].visible,
-    saya: () => { const a = pemain.aksiKini(), duduk = a === "duduk_sofa"; return { x: pemain.g.position.x, z: pemain.g.position.z, ry: pemain.g.rotation.y, duduk, tari: !duduk && sahTari(a) ? a : null, lompatN: pemain.lompatN(), nama: watak.nama || namaPanggilan(namaAkaun), watak, mata: false }; } });
+    saya: () => { const a = pemain.aksiKini(), duduk = a === "duduk_sofa"; return { x: pemain.g.position.x, z: pemain.g.position.z, ry: pemain.g.rotation.y, duduk, tari: sentuhan ? "tekan" : !duduk && sahTari(a) ? a : null, lompatN: pemain.lompatN(), nama: watak.nama || namaPanggilan(namaAkaun), watak, mata: false }; } });
 }
 // ---------- Kualiti automatik (3 tertinggi, 0 paling ringan), dikongsi dengan lobi ----------
 function gunaTahap() {
@@ -772,12 +772,21 @@ function kemasAksi() {
     e === "lari" ? (t.textContent = "Lari: " + (lari ? "On" : "Off"), t.setAttribute("aria-pressed", lari ? "true" : "false")) : t.hasAttribute("aria-pressed") && t.setAttribute("aria-pressed", i === e ? "true" : "false");
   }
 }
+// Menekan skrin: jari telunjuk menuju ke titik sebenar pada panel, badan condong sedikit, kamera beralih ke sisi.
+let sentuhan = null; const mudahT = (k) => k * k * (3 - 2 * k);
 function tekanHologram(i) {
-  henti(false), pemain.tekanJari && pemain.tekanJari(0.9), setTimeout(() => {
-    i.tekan = 1, window.__hz = i, window.__hzT = performance.now(), window.Bunyi && (Bunyi.tekan(), setTimeout(Bunyi.zum, 90));
-  }, 380), setTimeout(() => {
-    mod === "main" && sudahMasuk && bilaSubjek(i.subjek, maklumatBilik(i.di));
-  }, 1e3);
+  if (sentuhan) return; henti(false); const h = BILIK[i.di].ry + Math.PI; arah.yaw = h; arah.hadap = null; kekunci.clear();
+  const e = pemain.g.position, sela = (y) => { sinarKam.set(new Vector3(e.x, 1.35, e.z), new Vector3(-Math.sin(y), 0.1, -Math.cos(y)).normalize()); sinarKam.far = 3; return sinarKam.intersectObjects(dunia.dinding, false)[0]?.distance ?? 3; }, a = h + 0.95, b = h - 0.95;
+  sentuhan = { i, t: 0, siap: 0, sisi: sela(b) > sela(a) + 0.2 ? b : a };
+}
+/** Fasa: hulur 0.55 s, tekan 0.14 s, tahan 0.2 s, tarik balik 0.5 s. */
+function kemasSentuhan(dt) {
+  const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), w = t < 0.55 ? mudahT(t / 0.55) : t < 0.9 ? 1 : Math.max(0, 1 - mudahT(Math.min(1, (t - 0.9) / 0.5))), dalam = Math.min(1, Math.max(0, (t - 0.55) / 0.14)) * 0.065;
+  const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.34, Math.max(i.asasY - 0.34, 1.46)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();
+  pemain.capai({ w, condong: 0.2, pandang: S.p, Right: { w: 1, p: S.p.clone().add(v(0.015, -0.03, 0.255 - dalam)), f: v(-0.05, 0.12, -1), t: v(-0.25, -1, -0.1), j: 0.85, telunjuk: 1 } });
+  if (t > 0.69 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
+  if (t > 1.0 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
+  if (t >= 1.45) { sentuhan = null; pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
 }
 function butangPeta(i, t, e, n, s) {
   let r = document.createElement("button");
@@ -919,7 +928,7 @@ function tamatWatak() {
   const a = sebelumPilih; pemain.g.position.set(a.x, 0, a.z); arah.yaw = a.yaw; kam.yaw = a.kamYaw; kam.segera = true; mod = "main"; tukarKawasan(bilikDi(a.x, a.z)); paparUI(true);
 }
 function gerakPemain(i, t) {
-  let e = pemain.g.position, n = e.x, s = e.z, r = (...d) => d.some((m) => kekunci.has(m)) ? 1 : 0, a = mod === "main" ? r("KeyW", "ArrowUp") - r("KeyS", "ArrowDown") - bedik.z : 0, o = mod === "main" ? r("KeyD", "ArrowRight") - r("KeyA", "ArrowLeft") + bedik.x : 0, l = false, c = 2.2, u = Math.abs(a) > 0.05 || Math.abs(o) > 0.05;
+  let e = pemain.g.position, n = e.x, s = e.z, r = (...d) => d.some((m) => kekunci.has(m)) ? 1 : 0, a = mod === "main" && !sentuhan ? r("KeyW", "ArrowUp") - r("KeyS", "ArrowDown") - bedik.z : 0, o = mod === "main" && !sentuhan ? r("KeyD", "ArrowRight") - r("KeyA", "ArrowLeft") + bedik.x : 0, l = false, c = 2.2, u = Math.abs(a) > 0.05 || Math.abs(o) > 0.05;
   u || (kam.ruj = null);
   if (tempatDuduk && !u && !laluan.titik.length) {
     let d = Math.min(1, i * 5);
@@ -993,7 +1002,7 @@ function gerakKamera(i, t) {
     kamKe.set(e.x, 1.2, e.z + Math.max(2.4, r)), kamLihat.set(e.x, 0.95, e.z), s = 1 - Math.exp(-i * 6);
   } else {
     let r = (tegak() ? 5.2 : 4.1) * zum * (1 - 0.38 * (window.__hz ? window.__hz.zk : 0));
-    if (kamLihat.set(e.x, 1.35, e.z), window.__lp && window.__lp.k > 0) {
+    if (sentuhan && mod === "main") kam.yaw += beza(kam.yaw, sentuhan.sisi) * (1 - Math.exp(-i * 5)), kam.pitch += (0.12 - kam.pitch) * (1 - Math.exp(-i * 5)), r = tegak() ? 3 : 2.4, kamLihat.set(e.x + Math.sin(arah.yaw) * 0.3, 1.35, e.z + Math.cos(arah.yaw) * 0.3); else if (kamLihat.set(e.x, 1.35, e.z), window.__lp && window.__lp.k > 0) {
       let L = window.__lp, k = L.k;
       r = r + ((tegak() ? 8.6 : 10) - r) * k, kamLihat.set(e.x + (L.x - e.x) * 0.45 * k, 1.35 + 0.5 * k, e.z + (L.z - e.z) * 0.45 * k), performance.now() - kam.seretAkhir > 1500 && (kam.yaw += beza(kam.yaw, Math.atan2(L.x - e.x, L.z - e.z)) * Math.min(1, i * 2) * k, kam.pitch += (0.4 - kam.pitch) * Math.min(1, i * 2) * k);
     } else if (bual && bual.w && mod === "main") {
@@ -1016,7 +1025,7 @@ function bingkai(i) {
   const sebenar = (i - masaLalu) / 1e3 || 0; let t = Math.min(0.05, (i - masaLalu) / 1e3 || 0);
   masaLalu = i;
   let e = i / 1e3, n = pemain.g.position;
-  bergerak() ? (gerakPemain(t, e), tukarKawasan(bilikDi(n.x, n.z))) : mod === "pilih" && (pemain.g.rotation.y = arah.yaw, pemain.anim(t, 0, e));
+  bergerak() ? (kemasSentuhan(t), gerakPemain(t, e), tukarKawasan(bilikDi(n.x, n.z))) : mod === "pilih" && (pemain.g.rotation.y = arah.yaw, pemain.anim(t, 0, e));
   let s = /* @__PURE__ */ new Set();
   if (bergerak()) for (let o of dunia.pintu) Math.hypot(n.x - o.x, n.z - o.z) < 2.1 && s.add(o.di === "tamu" ? o.ke : o.di);
   for (let o of dunia.pintu) {
@@ -1036,8 +1045,8 @@ function bingkai(i) {
   for (const f of dunia.gerak) f(e);
   dunia.kelihatan();
   const M = pemain.g.position; isi.position.set(kamera.position.x, Math.max(1.8, kamera.position.y + 0.4), kamera.position.z); isi.target.position.set(M.x, 1.3, M.z); isi.visible = tahap > 0 && !window.__lp;
+  semakKualiti(sebenar);          // sebelum melukis: penukaran saiz mengosongkan kanvas
   if (tahap > 1) komposer.render(t); else pelukis.render(dunia.adegan, kamera);
-  semakKualiti(sebenar);
 }
 function kemasKetua(i, t) {
   let e = pemain.g.position, n = bergerak() && TARIAN.has(pemain.aksiKini());
@@ -1072,7 +1081,7 @@ async function keluarBilik() {
   i.push({ x: 0, z: 5.6, bebas: true }, { x: 0, z: 8.8, bebas: true }), await jalanKe(i), await new Promise((t) => setTimeout(t, 400));
 }
 function tamatSesi() {
-  sudahMasuk = false, kekunci.clear(), tutupSemua(), paparUI(false), buangSambutan(), pelukis && (henti(false), tempatDuduk = null, mod = "latar", pemain.aksi(null, 0), pemain.g.visible = false, penanda.visible = false, tukarKawasan("tamu"));
+  sentuhan && (sentuhan = null, pemain.capai(null)), sudahMasuk = false, kekunci.clear(), tutupSemua(), paparUI(false), buangSambutan(), pelukis && (henti(false), tempatDuduk = null, mod = "latar", pemain.aksi(null, 0), pemain.g.visible = false, penanda.visible = false, tukarKawasan("tamu"));
 }
 function Stik(c) {
   const g = new Group(); tambah(g, new CylinderGeometry(0.014, 0.014, 0.12, 12), bahanBiasa("#15181c", { roughness: 0.4 }));

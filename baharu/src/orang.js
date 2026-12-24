@@ -57,6 +57,8 @@ export function orang(watak, { ringan = false } = {}) {
   }
   tetapkan(watak);
   return {
+    /** Capaian tangan ke titik dunia; null untuk berhenti (lihat avatar.js). */
+    capai(k) { if (av) av.R.capai = k; },
     g, anim, tetapkan, pegang, avatar: () => av, aksiKini: () => Q.aksi, lompatN: () => Q.lompatN,
     aksi(id, t) { if (id === Q.aksi && !IRAMA.has(id)) return; Q.aksi = id || null; Q.mula = t; Q.isyarat = null; },
     label(n, p) { buangSprite(nama); nama = n ? papanNama(n, p) : null; if (nama) { nama.visible = Q.tampak; g.add(nama); } },

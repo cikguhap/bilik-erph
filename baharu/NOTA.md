@@ -1,5 +1,7 @@
 # Bilik e-RPH 2.0 (grafik baharu)
 
+- 2.0.2: avatar menekan skrin hologram dengan jari telunjuk (`tekanHologram`, `kemasSentuhan`), kamera beralih ke sisi.
+
 - Dilancarkan pada 24 Disember 2026: `index.html` ialah versi baharu; `baharu/index.html` hanya mengubah hala ke sana.
 - Versi asal (sandaran, jangan padam): `lama/index.html` dan cabang `3d-asal`.
 - Kembali kepada grafik asal: salin `lama/index.html` ke `index.html`, buang baris `<base href="../">` dan `noindex`, kemudian naikkan `VERSI` dalam `sw.js`.
