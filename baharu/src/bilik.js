@@ -656,7 +656,7 @@ async function sedia3D() {
   penanda = new Mesh(new RingGeometry(0.2, 0.25, 48), new MeshBasicMaterial({ color: "#e8c27a", transparent: true, depthWrite: false })); penanda.rotation.x = -Math.PI / 2; penanda.visible = false; adegan.add(penanda);
   window.addEventListener("resize", saiz); gunaTahap();
   for (const n of ketua) {
-    n.tp = dunia.guru[n.d.id]; n.w = orang(n.d.watak); n.w.label(n.d.nama, n.d.peranan); n.w.tunjukLabel(false); n.w.g.position.set(n.tp.duduk.x, 0, n.tp.duduk.z); n.yaw = n.tp.yaw; n.w.g.rotation.y = n.yaw; n.w.aksi("duduk_kerusi", 0);
+    n.tp = dunia.guru[n.d.id]; n.w = orang({ ...n.d.watak, npc: 1 }); n.w.kerja(n.tp.meja); n.w.sedia.then(() => sediaBahan(n.w.g, true)).then(() => { n.bolehHangat = 1; }); n.w.label(n.d.nama, n.d.peranan); n.w.tunjukLabel(false); n.w.g.position.set(n.tp.duduk.x, 0, n.tp.duduk.z); n.yaw = n.tp.yaw; n.w.g.rotation.y = n.yaw; n.w.aksi("duduk_kerusi", 0);
     n.kena = new Mesh(new BoxGeometry(0.8, 1.9, 0.8), new MeshBasicMaterial({ visible: false })); n.kena.position.y = 0.95; n.kena.userData.guru = n; n.w.g.add(n.kena); adegan.add(n.w.g);
   }
   const kon = (n) => new MeshBasicMaterial({ color: "#fff1c1", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, ...n }), t = new Mesh(new ConeGeometry(0.85, 3.3, 32, 1, true), kon({ side: DoubleSide })); t.position.y = 1.65;
@@ -665,6 +665,18 @@ async function sedia3D() {
   sediaInput(); BinaKesan();
   rakan = buatRakan({ adegan, lokasi: "erph", sembang: "erph", kamera, tahap: () => tahap, had: [-15, 17, -15, 6], bilaMesej: (m) => pemain.cakap(m, 6), papar: (r) => bergerak() && !window.__lp && dunia.kumpulan[bilikDi(r.x, r.z)].visible,
     saya: () => { const a = pemain.aksiKini(), duduk = a === "duduk_sofa"; return { x: pemain.g.position.x, z: pemain.g.position.z, ry: pemain.g.rotation.y, duduk, tari: sentuhan ? "tekan" : !duduk && sahTari(a) ? a : null, lompatN: pemain.lompatN(), nama: watak.nama || namaPanggilan(namaAkaun), watak, mata: false }; } });
+}
+// ---------- Pemanasan: program, tekstur dan geometri setiap bilik disediakan semasa skrin memuatkan, bukan semasa pintu dibuka ----------
+const petaBahan = ["map", "normalMap", "emissiveMap", "roughnessMap", "alphaMap"], rehatSekejap = () => new Promise((f) => setTimeout(f, 0));
+async function sediaBahan(objek, sabar) {
+  const L = new Set(); objek.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const p of petaBahan) if (m[p]?.image) L.add(m[p]); });
+  const lama = pelukis.getRenderTarget(); pelukis.setRenderTarget(tahap > 1 ? komposer.renderTarget1 : null); const siap = pelukis.compileAsync(objek, kamera, dunia.adegan); pelukis.setRenderTarget(lama); await siap.catch(() => {});
+  let t = performance.now(); for (const m of L) { pelukis.initTexture(m); if (performance.now() - t > (sabar ? 6 : 40)) { await rehatSekejap(); t = performance.now(); } }
+}
+async function panaskan() {
+  const G = Object.values(dunia.kumpulan), nampak = G.map((g) => g.visible), tapis = []; for (const g of G) g.visible = true; await sediaBahan(dunia.adegan);
+  dunia.adegan.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; tapis.push(o); } }); if (tahap > 1) komposer.render(0); else pelukis.render(dunia.adegan, kamera);
+  for (const o of tapis) o.frustumCulled = true; G.forEach((g, i) => { g.visible = nampak[i]; });
 }
 // ---------- Kualiti automatik (3 tertinggi, 0 paling ringan), dikongsi dengan lobi ----------
 function gunaTahap() {
@@ -1022,7 +1034,7 @@ function gerakKamera(i, t) {
   kam.segera && (s = 1, kam.segera = false), kam.pos.lerp(kamKe, s), kam.lihat.lerp(kamLihat, s), (mod === "main" || mod === "masuk") && (pemain.g.visible = kam.pos.distanceTo(kamLihat) > 0.62), kamera.position.copy(kam.pos), kamera.lookAt(kam.lihat);
 }
 function bingkai(i) {
-  const sebenar = (i - masaLalu) / 1e3 || 0; let t = Math.min(0.05, (i - masaLalu) / 1e3 || 0);
+  const sebenar = Math.max(0, (i - masaLalu) / 1e3 || 0); let t = Math.min(0.05, sebenar);
   masaLalu = i;
   let e = i / 1e3, n = pemain.g.position;
   bergerak() ? (kemasSentuhan(t), gerakPemain(t, e), tukarKawasan(bilikDi(n.x, n.z))) : mod === "pilih" && (pemain.g.rotation.y = arah.yaw, pemain.anim(t, 0, e));
@@ -1048,12 +1060,15 @@ function bingkai(i) {
   semakKualiti(sebenar);          // sebelum melukis: penukaran saiz mengosongkan kanvas
   if (tahap > 1) komposer.render(t); else pelukis.render(dunia.adegan, kamera);
 }
+let hangatAkhir = 0;
+/** Setiap ketua dilukis sekali lebih awal supaya tidak tersangkut semasa pintu dibuka. */
+function hangatkan(s, t) { if (!s.bolehHangat || s.hangat || t - hangatAkhir < 0.3) return false; s.hangat = 1; hangatAkhir = t; return true; }
 function kemasKetua(i, t) {
   let e = pemain.g.position, n = bergerak() && TARIAN.has(pemain.aksiKini());
   for (let s of ketua) {
     if (!s.w) continue;
     let r = s.tp, a = s.keadaan === "berdiri" || s.ny, o = s.pp ? s.pp : a ? r.berdiri : r.duduk, l = s.w.g.position, c = Math.min(1, i * (s.pp ? 14 : 4));
-    l.x += (o.x - l.x) * c, l.z += (o.z - l.z) * c, s.yaw += beza(s.yaw, s.ppYaw != null ? s.ppYaw : a ? Math.atan2(e.x - l.x, e.z - l.z) : r.yaw) * Math.min(1, i * 6), s.w.g.rotation.y = s.yaw, !a && s.w.aksiKini() !== "duduk_kerusi" && Math.hypot(o.x - l.x, o.z - l.z) < 0.12 && s.w.aksi("duduk_kerusi", t), n && kawasan.id === s.d.bilik && bual !== s ? (t - s.tepukAkhir > 2.6 && (s.tepukAkhir = t, s.w.tepuk(2.2)), s.reaksi !== pemain.aksiKini() && (s.reaksi = pemain.aksiKini(), s.w.cakap(DIALOG[s.d.id].tepuk(), 3))) : n || (s.reaksi = null), (s.w.g.visible = !!window.__lp ? s.w.g.visible : dunia.kumpulan[s.d.bilik].visible) && s.w.anim(i, s.lj || 0, t), s.w.tunjukLabel(bergerak() && kawasan.id === s.d.bilik && bual !== s);
+    l.x += (o.x - l.x) * c, l.z += (o.z - l.z) * c, s.yaw += beza(s.yaw, s.ppYaw != null ? s.ppYaw : a ? Math.atan2(e.x - l.x, e.z - l.z) : r.yaw) * Math.min(1, i * 6), s.w.g.rotation.y = s.yaw, !a && s.w.aksiKini() !== "duduk_kerusi" && Math.hypot(o.x - l.x, o.z - l.z) < 0.12 && s.w.aksi("duduk_kerusi", t), n && kawasan.id === s.d.bilik && bual !== s ? (t - s.tepukAkhir > 2.6 && (s.tepukAkhir = t, s.w.tepuk(2.2)), s.reaksi !== pemain.aksiKini() && (s.reaksi = pemain.aksiKini(), s.w.cakap(DIALOG[s.d.id].tepuk(), 3))) : n || (s.reaksi = null), (s.w.g.visible = !!window.__lp ? s.w.g.visible : dunia.kumpulan[s.d.bilik].visible || hangatkan(s, t)) && s.w.anim(i, s.lj || 0, t), s.w.tunjukLabel(bergerak() && kawasan.id === s.d.bilik && bual !== s);
   }
   if (bual && bual.w && Math.hypot(e.x - bual.w.g.position.x, e.z - bual.w.g.position.z) > 3.2 && tutupBual(), cahayaTari) {
     let s = cahayaTari.userData;
@@ -1065,7 +1080,7 @@ function namaPanggilan(i) {
   return t ? ("Cikgu " + t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()).slice(0, 20) : "Cikgu";
 }
 async function mula3D() {
-  await sedia3D(); mod = "latar"; dunia.tunjuk("tamu"); masaLalu = performance.now(); if (!window.__UJI) pelukis.setAnimationLoop(bingkai); else window.__bingkai = bingkai;
+  await sedia3D(); mod = "latar"; dunia.tunjuk("tamu"); await panaskan().catch((r) => console.warn("Pemanasan", r)); masaLalu = performance.now(); if (!window.__UJI) pelukis.setAnimationLoop(bingkai); else window.__bingkai = bingkai;
 }
 function masukBilik({ nama: i, pilihSubjek: t, pautan: e }) {
   if (bilaSubjek = t, e && (pautan = e), namaAkaun = i || "", sudahMasuk = true, paparKad(null), !pelukis) {
@@ -1095,7 +1110,7 @@ let TENGAH, dunia, pemain, pelukis, kamera, penanda, sinar, sinarKam, sudahMasuk
   jamPetunjuk = 0;
   jamMaklum = 0;
   sediaButang();
-  window.__bilik = { dunia: () => dunia, kamera: () => kamera, pemain: () => pemain, pelukis: () => pelukis, rakan: () => rakan, tahap: (t) => { if (t != null) { tahap = t; gunaTahap(); } return tahap; } };
+  window.__bilik = { pembantu: () => ketua, dunia: () => dunia, kamera: () => kamera, pemain: () => pemain, pelukis: () => pelukis, rakan: () => rakan, tahap: (t) => { if (t != null) { tahap = t; gunaTahap(); } return tahap; } };
   window.__erph = { keluarJalan: () => keluarBilik(), kawasan: () => kawasan.id, mod: () => mod, pos: () => pemain ? { x: pemain.g.position.x, z: pemain.g.position.z } : null, berjalan: () => laluan.titik.length > 0, aksi: () => pemain?.aksiKini() ?? null, lari: () => lari, diSofa: () => !!tempatDuduk, mulaAksi: (i) => aksi(i), bual: () => bual ? bual.d.id : null, bualDengan: (i) => dekatiKetua(ketua.find((t) => t.d.id === i)), guru: () => ketua.map((i) => {
     if (!i.w) return { id: i.d.id };
     let t = i.w.g.position.clone().setY(1.1).project(kamera);

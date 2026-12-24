@@ -9,3 +9,9 @@
 - `src/susun.js`: ukuran bilik, pintu, subjek, Ketua Bidang dan kawasan jejak. `src/dunia.js`: semua ruang, bahan dan cahaya. `src/orang.js`: penyesuai avatar. `src/bilik.js`: pergerakan, hologram, perbualan, konsert, Aksi, sesi. `src/ikon.js`: ikon subjek.
 - Avatar, tarian, pemilih watak dan rakan diimport daripada `/virtual-school/baharu/src/` (asal laman yang sama). Perubahan di sana turut menjejaskan bilik ini.
 - Kualiti automatik berkongsi kunci `virtual-school-tahap` dengan lobi.
+
+## 2.0.3
+- Masuk bilik tidak lagi tersangkut: semua bahan, bilik dan ketua disediakan semasa memuat (`sediaBahan`, `panaskan`); `castShadow` lampu kekal.
+- Tepi pintu tidak berkelip: bukaan dinding lebih lebar daripada bingkai.
+- Guru di meja menaip atau menulis (`kerja` dalam `susun.js`), duduk tegak; NPC tidak meletak tangan ke belakang.
+- Semua permukaan tempat duduk 0.42 m.

@@ -1,5 +1,5 @@
 // Naikkan VERSI setiap kali fail portal dikemas kini.
-const VERSI = 'erph-2.0.2';
+const VERSI = 'erph-2.0.3';
 const FAIL = ['./', 'index.html', 'baharu/gaya.css', 'baharu/src/bilik.js', 'baharu/src/dunia.js', 'baharu/src/susun.js', 'baharu/src/orang.js', 'baharu/src/alat3d.js', 'baharu/src/ikon.js', 'jam-bilik.js', 'sembang-sm.js', 'pengawal.js', 'tetapan.js', 'identiti-bilik.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
 
 self.addEventListener('install', (e) => {
