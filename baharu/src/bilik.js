@@ -271,7 +271,7 @@ function keHologram(i, t) {
   }
   let e = dunia.hologram.find((a) => a.di === i && a.subjek === t);
   if (!e) return;
-  let n = BILIK[i], s = -n.d / 2 + 1.12, r = keDunia(n, e.lx, s);
+  let n = BILIK[i], s = -n.d / 2 + 1.0, r = keDunia(n, e.lx, s);
   boleh(r.x, r.z) || (r = keDunia(n, 0, s)), jalanKe(cariLaluan(r.x, r.z), { hadap: Math.PI + n.ry }).then((a) => {
     a && mod === "main" && tekanHologram(e);
   });
@@ -779,14 +779,14 @@ function tekanHologram(i) {
   const e = pemain.g.position, sela = (y) => { sinarKam.set(new Vector3(e.x, 1.35, e.z), new Vector3(-Math.sin(y), 0.1, -Math.cos(y)).normalize()); sinarKam.far = 3; return sinarKam.intersectObjects(dunia.dinding, false)[0]?.distance ?? 3; }, a = h + 0.95, b = h - 0.95;
   sentuhan = { i, t: 0, siap: 0, sisi: sela(b) > sela(a) + 0.2 ? b : a };
 }
-/** Fasa: hulur 0.55 s, tekan 0.14 s, tahan 0.2 s, tarik balik 0.5 s. */
+/** Fasa: siku berlipat lalu lengan dihulur 0.85 s, tekan 0.14 s, tahan 0.2 s, lipat dan turun 0.6 s. */
 function kemasSentuhan(dt) {
-  const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), w = t < 0.55 ? mudahT(t / 0.55) : t < 0.9 ? 1 : Math.max(0, 1 - mudahT(Math.min(1, (t - 0.9) / 0.5))), dalam = Math.min(1, Math.max(0, (t - 0.55) / 0.14)) * 0.065;
+  const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), had1 = (u) => Math.min(1, Math.max(0, u)), w = t < 1.2 ? mudahT(had1(t / 0.38)) : 1 - mudahT(had1((t - 1.45) / 0.35)), lurus = t < 1.2 ? mudahT(had1((t - 0.27) / 0.58)) : 1 - mudahT(had1((t - 1.2) / 0.4)), dalam = had1((t - 0.85) / 0.14) * 0.065;
   const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.34, Math.max(i.asasY - 0.34, 1.46)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();
-  pemain.capai({ w, condong: 0.2, pandang: S.p, Right: { w: 1, p: S.p.clone().add(v(0.015, -0.03, 0.255 - dalam)), f: v(-0.05, 0.12, -1), t: v(-0.25, -1, -0.1), j: 0.85, telunjuk: 1 } });
-  if (t > 0.69 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
-  if (t > 1.0 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
-  if (t >= 1.45) { sentuhan = null; pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
+  pemain.capai({ w, condong: 0.26 * lurus, pandang: S.p, Right: { w: 1, lurus, p: S.p.clone().add(v(0.015, -0.03, 0.255 - dalam)), f: v(-0.05, 0.12, -1), t: v(-0.25, -1, -0.1), j: 0.85, telunjuk: 1 } });
+  if (t > 0.99 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
+  if (t > 1.3 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
+  if (t >= 1.8) { sentuhan = null; pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
 }
 function butangPeta(i, t, e, n, s) {
   let r = document.createElement("button");
