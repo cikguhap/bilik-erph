@@ -4,7 +4,7 @@ import { avatarModular } from '/virtual-school/baharu/src/avatar.js';
 import { sahTari } from '/virtual-school/baharu/src/tari.js';
 
 const HURUF = '"Segoe UI", Roboto, sans-serif', KERUSI = new Set(['duduk', 'duduk_sofa', 'duduk_kerusi']), IRAMA = new Set(['nyanyi', 'penonton', 'penonton2']);
-let giliran = Promise.resolve();              // avatar dimuatkan satu demi satu supaya skrin tidak tersentak
+let giliran = Promise.resolve(), beratur = 0; export const sedangMuat = () => beratur > 0;              // avatar dimuatkan satu demi satu supaya skrin tidak tersentak
 
 function sprite(l, t, skala, lukis) {
   const c = document.createElement('canvas'); c.width = l; c.height = t; lukis(c.getContext('2d'));
@@ -32,12 +32,12 @@ export function orang(watak, { ringan = false } = {}) {
       pegang[i].position.copy(t).addScaledVector(tapak, 0.032); pegang[i].quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), lintang); h.add(pegang[i]); });
   }
   function tetapkan(w) {
-    const v = ++versi; giliran = giliran.then(async () => {
+    const v = ++versi; beratur++; giliran = giliran.then(async () => {
       if (v !== versi) return; const a = av && av.k === w.k ? av : Object.assign(await avatarModular(w.k), { k: w.k }); if (v !== versi) { if (a !== av) a.buang(); return; }
       if (ringan) a.ringan(true); if (await a.pakai([w.kepala, w.baju]) === false) return; a.kulit(w.kulit); if (v !== versi) { if (a !== av) a.buang(); return; }
       if (a !== av) { av?.buang(); av = a; a.letak(0, 0, 0); g.add(a.objek); pasangTangan(a); }
       await new Promise((f) => setTimeout(f, 30));
-    }).catch((e) => { console.warn('Avatar gagal dimuatkan', e); }); return giliran;
+    }).catch((e) => { console.warn('Avatar gagal dimuatkan', e); }).finally(() => { beratur--; }); return giliran;
   }
   function anim(dt, laju, t, bercakap = 0) {
     if (Q.aksi && laju > 0.5) Q.aksi = null;
@@ -48,7 +48,7 @@ export function orang(watak, { ringan = false } = {}) {
       av.R.tari = tari && sahTari(tari) && av.R.aksi !== 'lompat' ? tari : null;
       if (IRAMA.has(av.TR.id) && av.R.tari === av.TR.id) av.TR.t = Math.max(0, t - Q.mula) - dt;
       av.kemas(dt, t, { laju: duduk ? 0 : laju, belok: Math.max(-0.6, Math.min(0.6, belok * 6)), bercakap: bercakap || (kata && kataT > 0.6) || Q.aksi === 'nyanyi' ? 1 : 0 });
-      if (Q.aksi === 'nyanyi' && !mik) { mik = new T.Group(); const hitam = new T.MeshStandardMaterial({ color: '#1b1e22', roughness: 0.4, metalness: 0.4 }); mik.add(new T.Mesh(new T.CylinderGeometry(0.016, 0.011, 0.17, 16), hitam)); const k = new T.Mesh(new T.SphereGeometry(0.027, 20, 14), new T.MeshStandardMaterial({ color: '#c4cad0', roughness: 0.35, metalness: 0.9 })); k.position.y = 0.1; mik.add(k); pegang[1].add(mik); }
+      if (Q.aksi === 'nyanyi' && !mik) { mik = new T.Group(); const hitam = new T.MeshStandardMaterial({ color: '#1b1e22', roughness: 0.4, metalness: 0.4 }); mik.add(new T.Mesh(new T.CylinderGeometry(0.019, 0.013, 0.2, 16), hitam)); const k = new T.Mesh(new T.SphereGeometry(0.034, 20, 14), new T.MeshStandardMaterial({ color: '#c4cad0', roughness: 0.35, metalness: 0.9 })); k.position.y = 0.12; mik.add(k); pegang[1].add(mik); }
       if (mik) mik.visible = Q.aksi === 'nyanyi';
     }
     const tinggi = Q.aksi === 'tidur' ? 0.62 : Q.aksi === 'duduk_lantai' ? 1.08 : duduk ? 1.44 : 1.88; let y = tinggi + 0.1;

@@ -37,3 +37,5 @@ html, body { background: #15181c; } #muat { background: #15181c; font-size: 17px
 #sm-sembang#sm-sembang { border: 1px solid var(--garis); background: rgba(20,24,29,.95); color: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
 #sm-sembang#sm-sembang :is(header, form) { border-color: rgba(255,255,255,.14); } #sm-sembang#sm-sembang :is(.sm-sub, .sm-nota) { color: #c3ced9; } #sm-sembang#sm-sembang .sm-ikon { background: #e8edf2; } #sm-sembang#sm-sembang .sm-x { width: 44px; height: 44px; background: transparent; color: #fff; border-color: var(--garis); }
 #sm-sembang#sm-sembang .sm-msj:not(.saya) { background: #303841; border-color: transparent; } #sm-sembang#sm-sembang .sm-msj:not(.saya) .sm-lok { background: rgba(255,255,255,.14); color: #dfe6ed; } #sm-sembang#sm-sembang :is(.saya, .sm-hantar) { background: var(--emas); color: #241a08; } #sm-sembang#sm-sembang input { background: #101316; border-color: var(--garis); color: #fff; }
+#plHenti { background: rgba(255,255,255,.12); color: #fff; border: 1px solid var(--garis); box-shadow: none; }
+@media (max-aspect-ratio: 9/10) { #panelLagu { top: calc(70px + env(safe-area-inset-top)); width: min(300px, 78vw); } }

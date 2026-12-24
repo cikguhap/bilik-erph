@@ -12,7 +12,7 @@ import { wataktersimpan, kongsiWatak, pemilihWatak } from '/virtual-school/bahar
 import { buatRakan } from '/virtual-school/baharu/src/rakan.js';
 import { TINGGI, BIDANG, BILIK, SUBJEK, KETUA, keDunia, bilikDi, boleh } from './susun.js';
 import { HURUF, bahan, kotak, silinder, kump, satah, tambah, bahanBiasa, kanvas, cahayaBulat } from './alat3d.js';
-import { orang } from './orang.js';
+import { orang, sedangMuat } from './orang.js';
 import { bina } from './dunia.js';
 
 const AUTO_ERPH = 'https://cikguhap.github.io/auto-erph/', MULA = { x: 0, z: 7.4 }, TELEFON = matchMedia('(pointer: coarse)').matches;
@@ -22,7 +22,7 @@ const TARIAN = new Set([...TARI.map((x) => x[0]), ...Object.keys(LUCU)]);
 const bacaJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const profil = bacaJson('sekolah-maya-profil') || {}, KUNCI_WATAK = `virtual-school-watak:${profil.id || 'tetamu'}`, ingatTahap = bacaJson('virtual-school-tahap');
 let watak = wataktersimpan(KUNCI_WATAK, profil.peranan).pilihan, tahap = ingatTahap && Date.now() - ingatTahap.m < 7 * 864e5 ? Math.max(0, Math.min(3, ingatTahap.t | 0)) : TELEFON ? 2 : 3;
-let komposer = null, isi = null, rakan = null, sebelumPilih = null, mulaX = 0; const kiraan = { n: 0, jum: 0, rehat: 3 };
+let komposer = null, isi = null, rakan = null, sebelumPilih = null, mulaX = 0; const kiraan = { n: 0, jum: 0, rehat: 3, laju: 0, naik: 0 }, TAHAP_ASAL = TELEFON ? 2 : 3;
 const pemilih = pemilihWatak({ cuba: (p) => pemain.tetapkan(p), simpan(p) { watak = { ...p }; try { localStorage.setItem(KUNCI_WATAK, JSON.stringify(p)); } catch { /* storan disekat */ } kongsiWatak(p); }, tutup: () => tamatWatak() });
 
 function rawakTanpaUlang(i) {
@@ -491,7 +491,7 @@ function PentasBingkai(i, t, P, A) {
   }
 }
 function Konsert(i, t, P, A) {
-  let k = P.k;
+  let k = P.k; P.kira = (P.kira || 0) + 1; if (kawasan.id === "bahasa" && mod === "main") sediaPenonton();
   PentasBingkai(i, t, P, A);
   A && A.on && kawasan.id !== "bahasa" && window.__nyHapus && window.__nyHapus();
   {
@@ -517,7 +517,7 @@ function Konsert(i, t, P, A) {
   if (P.pen) {
     let v = k > 0.3, n = performance.now();
     for (let m of P.pen) {
-      let lihat = v && m.aktif && (!m.t0 || n >= m.t0);
+      let lihat = v && m.aktif && !!m.w.avatar() && (!m.t0 || n >= m.t0);
       if (lihat && m.hilang) {
         let u = Math.min(1, (n - m.hilang) / 1200);
         Holo(m, u), u >= 1 && (lihat = false);
@@ -525,7 +525,7 @@ function Konsert(i, t, P, A) {
         let u = (n - m.t0) / 600;
         u < 1 ? Holo(m, 1 - u) : m.bahan && Pulih(m);
       }
-      m.w.g.visible = lihat, lihat && m.w.anim(i, m.jalan ? 2.4 : 0, t);
+      m.w.g.visible = lihat; m.tunda = (m.tunda || 0) + i; if (lihat && ((P.kira || 0) + m.j) % (tahap > 1 ? 2 : 3) === 0) m.w.anim(Math.min(m.tunda, 0.12), m.jalan ? 2.4 : 0, t), m.tunda = 0;
     }
   }
 }
@@ -533,20 +533,12 @@ function Penonton() {
   let P = window.__pt, L = window.__lp;
   if (!P || !L) return;
   let Q = L.Q, r = BILIK.bahasa;
-  if (!P.pen) {
-    P.pen = [];
-    let nn2 = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#c084fc", "#fb923c", "#60a5fa", "#f87171"];
-    for (let j = 0; j < [3, 5, 8, 10][tahap]; j++) {
-      const jenis = ["lelaki", "tudung", "rambut"][j % 3], c = nn2[j % nn2.length], ambil = (l, n) => l[(j * n + 1) % l.length][0];
-      const w = orang({ jenis, k: jenis === "lelaki" ? "L" : "P", kepala: ambil(KEPALA[jenis].slice(0, 3), 1), baju: ambil(PAKAIAN[jenis].slice(0, 4), 1), kulit: KULIT[j % 4] }, { ringan: true });
-      w.pegang[1].add(Stik(c)); w.g.visible = false; dunia.adegan.add(w.g); P.pen.push({ w, c, j, aktif: false, hilang: 0 });
-    }
-  }
+  sediaPenonton();
   P.pen.forEach(Pulih);
   let pm = keDunia(r, 0, Q.cz + 3.6), calon = [];
-  for (let rad = 3.7; rad <= 8.2; rad += 0.75) for (let an = -1.25; an <= 1.25; an += 0.62 / rad * 1.6) {
+  for (let rad = 3.7; rad <= (tegak() ? 6.6 : 8.2); rad += 0.75) for (let an = tegak() ? -0.85 : -1.25; an <= (tegak() ? 0.85 : 1.25); an += 0.62 / rad * 1.6) {
     let lx = Math.sin(an) * rad + (Math.random() - 0.5) * 0.3, lz = Q.cz + Math.cos(an) * rad + (Math.random() - 0.5) * 0.3, q = keDunia(r, lx, lz);
-    Math.hypot(q.x - pm.x, q.z - pm.z) < 1.3 || Math.abs(lx) < 0.85 && lz > Q.cz + 3 && lz < Q.cz + 7.5 || calon.push(q);
+    Math.hypot(q.x - pm.x, q.z - pm.z) < 1.3 || tegak() && Math.abs(lx) > 2.3 || Math.abs(lx) < 0.85 && lz > Q.cz + 3 && lz < Q.cz + 7.5 || calon.push(q);
   }
   calon.sort(() => Math.random() - 0.5);
   let pilih = [];
@@ -559,6 +551,15 @@ function Penonton() {
     m.dari = { x: Q.x + dx / dd * 13, z: Q.z + dz / dd * 13 }, m.t0 = S + 1800 + Math.random() * 1500, m.w.g.position.set(m.dari.x, 0, m.dari.z), m.w.aksi(null, jam());
   });
 }
+/** Penonton dimuatkan awal sebaik sahaja pemain memasuki Bilik Bahasa, supaya mereka sedia apabila lagu bermula. */
+function sediaPenonton() {
+  const P = window.__pt; if (!P || P.pen) return; P.pen = []; const w = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#c084fc", "#fb923c", "#60a5fa", "#f87171"];
+  for (let j = 0; j < [8, 10, 12, 14][tahap]; j++) {
+    const jenis = ["lelaki", "tudung", "rambut"][j % 3], n = j / 3 | 0, k = KEPALA[jenis], b = PAKAIAN[jenis], c = w[j % w.length];
+    const o = orang({ jenis, k: jenis === "lelaki" ? "L" : "P", kepala: k[n % 3][0], baju: b[(n + 1) % 4][0], kulit: KULIT[(j * 2 + 1) % 4] }, { ringan: true });
+    o.pegang[1].add(Stik(c)); o.g.visible = false; dunia.adegan.add(o.g); P.pen.push({ w: o, c, j, aktif: false, hilang: 0 });
+  }
+}
 function PanelLagu(k, L) {
   let e = el("panelLagu");
   if (!e) return;
@@ -566,7 +567,7 @@ function PanelLagu(k, L) {
     e.hidden = true;
     return;
   }
-  el("plTajuk").textContent = "\u{1F3A4} " + Bunyi.gaya[k], el("plTeks").textContent = L.join("\n").replace(/\n{3,}/g, "\n\n"), el("plLirik").open = true, el("plHenti").onclick = () => {
+  el("plTajuk").textContent = "\u{1F3A4} " + Bunyi.gaya[k], el("plTeks").textContent = L.join("\n").replace(/\n{3,}/g, "\n\n"), el("plLirik").open = !tegak(), el("plHenti").onclick = () => {
     window.__nyHenti && window.__nyHenti();
   }, e.hidden = false;
 }
@@ -671,8 +672,12 @@ function gunaTahap() {
   pelukis.shadowMap.autoUpdate = tahap > 0; pelukis.shadowMap.needsUpdate = true; dunia.kelihatan(); saiz();
 }
 function semakKualiti(dt) {
-  if (document.hidden || (kiraan.rehat -= dt) > 0) return; kiraan.n++; kiraan.jum += dt; if (kiraan.n < 75) return;
-  const p = kiraan.jum / kiraan.n; kiraan.n = kiraan.jum = 0; if (p > 0.0335 && tahap > 0) { tahap--; try { localStorage.setItem("virtual-school-tahap", JSON.stringify({ t: tahap, m: Date.now() })); } catch { /* storan disekat */ } gunaTahap(); kiraan.rehat = 1.5; }
+  // Bingkai yang tersangkut semasa memuatkan avatar atau menukar pentas tidak dikira
+  if (document.hidden || dt > 0.12 || sedangMuat()) { kiraan.n = kiraan.jum = 0; kiraan.rehat = Math.max(kiraan.rehat, 1); return; }
+  if ((kiraan.rehat -= dt) > 0) return; kiraan.n++; kiraan.jum += dt; if (kiraan.n < 90) return;
+  const p = kiraan.jum / kiraan.n, tukar = (t) => { tahap = t; try { localStorage.setItem("virtual-school-tahap", JSON.stringify({ t, m: Date.now() })); } catch { /* storan disekat */ } gunaTahap(); kiraan.rehat = 2; kiraan.laju = 0; }; kiraan.n = kiraan.jum = 0;
+  if (p > 0.0335 && tahap > 0) tukar(tahap - 1);
+  else if (p < 0.019 && tahap < TAHAP_ASAL && kiraan.naik < 3) { if (++kiraan.laju >= 3) { kiraan.naik++; tukar(tahap + 1); } } else kiraan.laju = 0;      // peranti ternyata mampu: naik semula
 }
 function titikSkrin(i) {
   return new Vector2(i.clientX / window.innerWidth * 2 - 1, 1 - i.clientY / window.innerHeight * 2);
@@ -990,7 +995,7 @@ function gerakKamera(i, t) {
     let r = (tegak() ? 5.2 : 4.1) * zum * (1 - 0.38 * (window.__hz ? window.__hz.zk : 0));
     if (kamLihat.set(e.x, 1.35, e.z), window.__lp && window.__lp.k > 0) {
       let L = window.__lp, k = L.k;
-      r = r + (10.5 - r) * k, kamLihat.set(e.x + (L.x - e.x) * 0.45 * k, 1.35 + 0.5 * k, e.z + (L.z - e.z) * 0.45 * k), performance.now() - kam.seretAkhir > 1500 && (kam.yaw += beza(kam.yaw, Math.atan2(L.x - e.x, L.z - e.z)) * Math.min(1, i * 2) * k, kam.pitch += (0.4 - kam.pitch) * Math.min(1, i * 2) * k);
+      r = r + ((tegak() ? 8.6 : 10) - r) * k, kamLihat.set(e.x + (L.x - e.x) * 0.45 * k, 1.35 + 0.5 * k, e.z + (L.z - e.z) * 0.45 * k), performance.now() - kam.seretAkhir > 1500 && (kam.yaw += beza(kam.yaw, Math.atan2(L.x - e.x, L.z - e.z)) * Math.min(1, i * 2) * k, kam.pitch += (0.4 - kam.pitch) * Math.min(1, i * 2) * k);
     } else if (bual && bual.w && mod === "main") {
       let u = bual.w.g.position, h = Math.atan2(u.x - e.x, u.z - e.z);
       performance.now() - kam.seretAkhir > 1500 && (kam.yaw += beza(kam.yaw, h + 0.55) * Math.min(1, i * 3), kam.pitch += (0.2 - kam.pitch) * Math.min(1, i * 3)), r = (tegak() ? 3.6 : 3.3) * Math.min(zum, 1.2), kamLihat.set(e.x + (u.x - e.x) * 0.6, 1.25, e.z + (u.z - e.z) * 0.6);
@@ -1008,7 +1013,7 @@ function gerakKamera(i, t) {
   kam.segera && (s = 1, kam.segera = false), kam.pos.lerp(kamKe, s), kam.lihat.lerp(kamLihat, s), (mod === "main" || mod === "masuk") && (pemain.g.visible = kam.pos.distanceTo(kamLihat) > 0.62), kamera.position.copy(kam.pos), kamera.lookAt(kam.lihat);
 }
 function bingkai(i) {
-  let t = Math.min(0.05, (i - masaLalu) / 1e3 || 0);
+  const sebenar = (i - masaLalu) / 1e3 || 0; let t = Math.min(0.05, (i - masaLalu) / 1e3 || 0);
   masaLalu = i;
   let e = i / 1e3, n = pemain.g.position;
   bergerak() ? (gerakPemain(t, e), tukarKawasan(bilikDi(n.x, n.z))) : mod === "pilih" && (pemain.g.rotation.y = arah.yaw, pemain.anim(t, 0, e));
@@ -1032,7 +1037,7 @@ function bingkai(i) {
   dunia.kelihatan();
   const M = pemain.g.position; isi.position.set(kamera.position.x, Math.max(1.8, kamera.position.y + 0.4), kamera.position.z); isi.target.position.set(M.x, 1.3, M.z); isi.visible = tahap > 0 && !window.__lp;
   if (tahap > 1) komposer.render(t); else pelukis.render(dunia.adegan, kamera);
-  semakKualiti(t);
+  semakKualiti(sebenar);
 }
 function kemasKetua(i, t) {
   let e = pemain.g.position, n = bergerak() && TARIAN.has(pemain.aksiKini());
@@ -1071,7 +1076,7 @@ function tamatSesi() {
 }
 function Stik(c) {
   const g = new Group(); tambah(g, new CylinderGeometry(0.014, 0.014, 0.12, 12), bahanBiasa("#15181c", { roughness: 0.4 }));
-  tambah(g, new CylinderGeometry(0.016, 0.016, 0.26, 12), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(1.6) }), 0, 0.18, 0);
+  tambah(g, new CylinderGeometry(0.024, 0.024, 0.36, 12), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(2) }), 0, 0.23, 0);
   return g;
 }
 let TENGAH, dunia, pemain, pelukis, kamera, penanda, sinar, sinarKam, sudahMasuk, mod, zum, masaLalu, kawasan, bilaSubjek, namaAkaun, jamSambut, bedik, kekunci, arah, laluan, kam, kamKe, kamLihat, kamArah, lari, tempatDuduk, cahayaTari, rawakAkhir, anjakDialog, pautan, ketua, ketuaBilik, bual, jam, gandaLaju, KEKUNCI_AKSI, beza, tegak, kadBawah, sentuh, maklumatBilik, bergerak, jamPetunjuk, jamMaklum;

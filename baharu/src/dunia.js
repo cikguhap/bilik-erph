@@ -282,7 +282,7 @@ export async function bina(s) {
     kelihatan();
   }
   /** Malapkan bilik semasa konsert: 0 = terang biasa, 1 = hampir gelap. */
-  function redup(k) { const f = 1 - 0.95 * k, tamu = kini === 'tamu'; atas.forEach((l) => { l.intensity = (tamu ? 3 : 3.4) * f; }); sorot.intensity = tamu ? 0 : 17 * f; surya.intensity = tamu ? 3.4 * f : 0; holoL.intensity = tamu ? 0 : 5 * f; langit.intensity = 0.72 * f; s.environmentIntensity = 0.36 * (1 - 0.72 * k); }
+  function redup(k) { const f = 1 - 0.95 * k, tamu = kini === 'tamu'; atas.forEach((l) => { l.intensity = (tamu ? 3 : 3.4) * f; }); sorot.intensity = tamu ? 0 : 17 * f; surya.intensity = tamu ? 3.4 * f : 0; holoL.intensity = tamu ? 0 : 5 * f; langit.intensity = 0.72 * (1 - 0.55 * k); s.environmentIntensity = 0.36 * (1 - 0.45 * k); }
   /** Hanya bilik semasa dan bilik yang pintunya terbuka dilukis. */
   function kelihatan() {
     if (window.__lp) return;         // semasa konsert, pentas menguruskan apa yang kelihatan
