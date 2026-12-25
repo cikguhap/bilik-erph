@@ -26,3 +26,7 @@
 - Berjalan 2.5 m/s tanpa joging; butang **Lari** di skrin (atau Shift) untuk berlari 4.4 m/s.
 - Semua NPC berkulit cerah (`CERAH` dalam `susun.js`, `cerahkan` dalam `orang.js`); NPC wanita bertudung kecuali Teacher Martha.
 - Petak lantai bercahaya semasa berjalan dibuang.
+
+## 2.2.0 (menyentuh skrin dan fail)
+
+- Menyentuh skrin dengan telunjuk, siku bengkok; avatar melangkah sedikit ke depan; skrin hologram subjek diturunkan 0.2 m.

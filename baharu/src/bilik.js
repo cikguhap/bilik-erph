@@ -761,7 +761,7 @@ function kemasAksi() {
     e === "lari" ? (t.textContent = "Lari: " + (lari ? "On" : "Off"), t.setAttribute("aria-pressed", lari ? "true" : "false")) : t.hasAttribute("aria-pressed") && t.setAttribute("aria-pressed", i === e ? "true" : "false");
   }
 }
-// Menekan skrin: tangan terbuka semula jadi, hujung jari menuju ke titik sebenar pada panel, badan condong sedikit, kamera beralih ke sisi.
+// Menekan skrin: telunjuk lurus, jari lain dilipat, siku bengkok; hujung telunjuk menuju ke titik sebenar pada panel, badan condong sedikit, kamera beralih ke sisi.
 let sentuhan = null; const mudahT = (k) => k * k * (3 - 2 * k);
 function tekanHologram(i) {
   if (sentuhan) return; henti(false); const h = BILIK[i.di].ry + Math.PI; arah.yaw = h; arah.hadap = null; kekunci.clear();
@@ -771,11 +771,14 @@ function tekanHologram(i) {
 /** Fasa: siku berlipat lalu lengan dihulur 0.85 s, tekan 0.14 s, tahan 0.2 s, lipat dan turun 0.6 s. */
 function kemasSentuhan(dt) {
   const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), had1 = (u) => Math.min(1, Math.max(0, u)), w = t < 1.2 ? mudahT(had1(t / 0.38)) : 1 - mudahT(had1((t - 1.45) / 0.35)), lurus = t < 1.2 ? mudahT(had1((t - 0.27) / 0.58)) : 1 - mudahT(had1((t - 1.2) / 0.4)), dalam = had1((t - 0.85) / 0.14) * 0.065;
-  const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.34, Math.max(i.asasY - 0.34, 1.46)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();
-  pemain.capai({ w, condong: 0.26 * lurus, pandang: S.p, Right: { w: 1, lurus, ikut: 0.7, p: S.p.clone().add(v(0.015, 0, 0.08 - dalam)), f: v(-0.05, 0.3, -1), t: v(-0.3, -1, -0.1), j: 0.15, buka: 1 } });
+  const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.3, Math.max(i.asasY - 0.36, 1.42)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();      // paras bahu, dalam had panel
+  // Melangkah sedikit ke depan supaya siku kekal bengkok semasa menyentuh, kemudian undur semula (kekal di luar halangan selepas selesai).
+  S.asal ??= pemain.g.position.clone(); S.langkah ??= Math.max(0, Math.min(0.16, v(0, 0, 1).dot(S.asal.clone().sub(S.p)) - 0.5));
+  pemain.g.position.copy(S.asal).add(v(0, 0, -S.langkah * w));
+  pemain.capai({ w, condong: 0.18 * lurus, pandang: S.p, Right: { w: 1, lurus, ikut: 0.3, p: S.p.clone().add(v(0.015, 0.03, 0.08 - dalam)), f: v(-0.08, 0.72, -0.69), t: v(-0.25, -0.66, -0.71), j: 0.15, tunjuk: 1 } });
   if (t > 0.99 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
   if (t > 1.3 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
-  if (t >= 1.8) { sentuhan = null; pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
+  if (t >= 1.8) { sentuhan = null; pemain.g.position.copy(S.asal); pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
 }
 function butangPeta(i, t, e, n, s) {
   let r = document.createElement("button");
