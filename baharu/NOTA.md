@@ -16,6 +16,12 @@
 - Guru di meja menaip atau menulis (`kerja` dalam `susun.js`), duduk tegak; NPC tidak meletak tangan ke belakang.
 - Semua permukaan tempat duduk 0.42 m.
 
+## 2.1.0
+
+- Tangan mencapai: jari terbuka semula jadi, sebaris dengan lengan (`R.capai`: buka, ikut, sebaris, siku dalam avatar.js).
+- Duduk: gaya rawak tanpa gerakan berbual (lelaki 4, perempuan 4; `DUDUK` dan `gayaDuduk` dalam avatar.js). `R.sandaran` = ada penyandar, `R.meja` = duduk bekerja.
+- Kamera beralih ke hadapan semasa duduk di sofa.
+
 ## 2.0.4
 - Berjalan 2.5 m/s tanpa joging; butang **Lari** di skrin (atau Shift) untuk berlari 4.4 m/s.
 - Semua NPC berkulit cerah (`CERAH` dalam `susun.js`, `cerahkan` dalam `orang.js`); NPC wanita bertudung kecuali Teacher Martha.

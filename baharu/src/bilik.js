@@ -713,7 +713,7 @@ function bangun() {
 function dudukSofa() {
   let i = pemain.g.position, t = (n) => Math.hypot(n.keluar.x - i.x, n.keluar.z - i.z), e = [...dunia.sofa].sort((n, s) => t(n) - t(s))[0];
   !e || tempatDuduk === e || jalanKe(cariLaluan(e.keluar.x, e.keluar.z), { hadap: e.yaw }).then((n) => {
-    !n || mod !== "main" || (tempatDuduk = e, pemain.aksi("duduk_sofa", jam()));
+    !n || mod !== "main" || (tempatDuduk = e, pemain.aksi("duduk_sofa", jam()), kam.depan = e.yaw + Math.PI - 0.55);
   });
 }
 function aksi(i) {
@@ -761,7 +761,7 @@ function kemasAksi() {
     e === "lari" ? (t.textContent = "Lari: " + (lari ? "On" : "Off"), t.setAttribute("aria-pressed", lari ? "true" : "false")) : t.hasAttribute("aria-pressed") && t.setAttribute("aria-pressed", i === e ? "true" : "false");
   }
 }
-// Menekan skrin: jari telunjuk menuju ke titik sebenar pada panel, badan condong sedikit, kamera beralih ke sisi.
+// Menekan skrin: tangan terbuka semula jadi, hujung jari menuju ke titik sebenar pada panel, badan condong sedikit, kamera beralih ke sisi.
 let sentuhan = null; const mudahT = (k) => k * k * (3 - 2 * k);
 function tekanHologram(i) {
   if (sentuhan) return; henti(false); const h = BILIK[i.di].ry + Math.PI; arah.yaw = h; arah.hadap = null; kekunci.clear();
@@ -772,7 +772,7 @@ function tekanHologram(i) {
 function kemasSentuhan(dt) {
   const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), had1 = (u) => Math.min(1, Math.max(0, u)), w = t < 1.2 ? mudahT(had1(t / 0.38)) : 1 - mudahT(had1((t - 1.45) / 0.35)), lurus = t < 1.2 ? mudahT(had1((t - 0.27) / 0.58)) : 1 - mudahT(had1((t - 1.2) / 0.4)), dalam = had1((t - 0.85) / 0.14) * 0.065;
   const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.34, Math.max(i.asasY - 0.34, 1.46)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();
-  pemain.capai({ w, condong: 0.26 * lurus, pandang: S.p, Right: { w: 1, lurus, p: S.p.clone().add(v(0.015, -0.03, 0.255 - dalam)), f: v(-0.05, 0.12, -1), t: v(-0.25, -1, -0.1), j: 0.85, telunjuk: 1 } });
+  pemain.capai({ w, condong: 0.26 * lurus, pandang: S.p, Right: { w: 1, lurus, ikut: 0.7, p: S.p.clone().add(v(0.015, 0, 0.08 - dalam)), f: v(-0.05, 0.3, -1), t: v(-0.3, -1, -0.1), j: 0.15, buka: 1 } });
   if (t > 0.99 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
   if (t > 1.3 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
   if (t >= 1.8) { sentuhan = null; pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
@@ -921,6 +921,7 @@ function gerakPemain(i, t) {
   u || (kam.ruj = null);
   if (tempatDuduk && !u && !laluan.titik.length) {
     let d = Math.min(1, i * 5);
+    if (performance.now() - kam.seretAkhir < 300) kam.depan = null; if (kam.depan != null) { arah.hadap = null; kam.yaw += beza(kam.yaw, kam.depan) * (1 - Math.exp(-i * 2.5)); }      // kamera ke hadapan supaya gaya duduk kelihatan
     e.x += (tempatDuduk.x - e.x) * d, e.z += (tempatDuduk.z - e.z) * d, arah.yaw += beza(arah.yaw, tempatDuduk.yaw) * Math.min(1, i * 8), arah.hadap != null && (kam.yaw += beza(kam.yaw, arah.hadap) * Math.min(1, i * 4), (Math.abs(beza(kam.yaw, arah.hadap)) < 0.01 || performance.now() - kam.seretAkhir < 1500) && (arah.hadap = null)), arah.laju = 0, pemain.g.rotation.y = arah.yaw, pemain.anim(i, 0, t);
     return;
   }

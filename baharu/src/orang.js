@@ -55,7 +55,7 @@ export function orang(watak, { ringan = false } = {}) {
     if (Q.isyarat && t > Q.isyaratHabis) Q.isyarat = null;
     const duduk = KERUSI.has(Q.aksi), tari = Q.aksi && !duduk ? Q.aksi : Q.isyarat, belok = Math.atan2(Math.sin(g.rotation.y - ry), Math.cos(g.rotation.y - ry)); ry = g.rotation.y;
     if (av) {
-      if (duduk) av.R.aksi = 'duduk'; else if (av.R.aksi === 'duduk') av.R.aksi = null;
+      av.R.meja = !!kerja || Q.aksi === 'duduk_kerusi'; av.R.sandaran = Q.aksi === 'duduk_sofa'; if (duduk) av.R.aksi = 'duduk'; else if (av.R.aksi === 'duduk') av.R.aksi = null;
       av.R.tari = tari && sahTari(tari) && av.R.aksi !== 'lompat' ? tari : null;
       if (IRAMA.has(av.TR.id) && av.R.tari === av.TR.id) av.TR.t = Math.max(0, t - Q.mula) - dt;
       kemasKerja(dt, t, duduk);
