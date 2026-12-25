@@ -11,12 +11,13 @@ html, body { background: #15181c; } #muat { background: #15181c; font-size: 17px
 #bedik { background: rgba(20,24,29,.36); border: 1.5px solid rgba(255,255,255,.5); box-shadow: none; } #bedik.aktif { background: rgba(20,24,29,.5); } #bedikTombol { background: rgba(255,255,255,.93); box-shadow: none; }
 #petunjuk { background: var(--kaca); } #panelLagu { background: rgba(20,24,29,.9); border-color: var(--garis); box-shadow: none; } #panelLagu.diseret { box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 #sambut strong { font-weight: 700; } #sambut small { text-transform: none; letter-spacing: 0; } #tiraiHub { background: #15181c; } #tiraiHub p { color: #fff; letter-spacing: 0; }
-/* Panel hologram subjek: kaca gelap dengan garis warna bidang */
-#fail.nampak { background: rgba(10,13,17,.4); }
-#fail .folder, #fail.nampak .folder { animation: none; } #fail .folder { transform: translateY(18px) scale(.96); filter: none; transition: transform .3s cubic-bezier(.2,.8,.3,1), opacity .25s; } #fail.nampak .folder { transform: none; } #fail .folder::before { display: none; }
-#fail .kertas { background: rgba(17,24,33,.93); border: 1px solid rgba(255,255,255,.2); border-top: 4px solid var(--warna); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.45); color: #fff; } #fail .kertas::before, #fail .kertas::after { display: none; }
-#fail .kertas .kepala, #fail .kertas > p { color: #c3ced9; } #fail .kertas h2 { text-shadow: none; } #fail #failBilik { background: var(--warna); border: 0; box-shadow: none; }
-#fail .btn { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.26); box-shadow: none; color: #fff; } #fail .btn:hover { background: rgba(255,255,255,.17); } #fail .btn.utama { background: var(--emas); border-color: var(--emas); color: #241a08; } #fail .tutup { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); width: 44px; height: 44px; }
+/* Paparan daripada skrin hologram: gaya hologram (#fail .kertas dalam index.html) + garisan imbasan dan pancaran projektor */
+#fail.nampak { background: radial-gradient(circle at 50% 45%, rgba(8,60,90,.45), rgba(4,10,18,.66)); }
+#fail.nampak::after, #data.nampak::after { content: ""; position: fixed; z-index: -1; left: 50%; bottom: 0; width: min(640px, 96vw); height: 34vh; transform: translateX(-50%); background: linear-gradient(0deg, rgba(34,211,238,.42), rgba(34,211,238,0)); clip-path: polygon(38% 100%, 62% 100%, 100% 0, 0 0); pointer-events: none; animation: holoPancar 2.4s ease-in-out infinite; }
+#fail .folder::after { content: ""; position: absolute; z-index: 3; left: 6px; right: 6px; top: 0; height: 64px; background: linear-gradient(transparent, rgba(103,232,249,.22) 80%, rgba(236,254,255,.6) 98%, transparent); pointer-events: none; animation: holoSapu 3.4s linear infinite; }
+@keyframes holoSapu { from { top: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } to { top: calc(100% - 64px); opacity: 0; } }
+@keyframes holoPancar { 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { #fail .folder::after { display: none; } #fail.nampak::after, #data.nampak::after { animation: none; } }
 /* Pemilih watak */
 #watak { position: fixed; z-index: 45; right: 20px; top: 20px; bottom: 20px; width: 380px; display: flex; flex-direction: column; border-radius: 18px; background: #fbfaf7; color: #1d242b; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
 #watak h2 { font-size: 20px; margin: 0; padding: 18px 18px 10px; } #watak h3, #watak label { display: block; font-size: 14px; font-weight: 700; margin: 16px 0 8px; }
@@ -32,7 +33,7 @@ html, body { background: #15181c; } #muat { background: #15181c; font-size: 17px
 #toast { position: fixed; z-index: 70; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(20,24,29,.92); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; }
 @media (max-aspect-ratio: 1/1) { #watak { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 50vh; height: 50dvh; border-radius: 18px 18px 0 0; } .kad-pilih { grid-template-columns: repeat(4, 1fr); } .kad-pilih img { aspect-ratio: 1/1; object-position: 50% 12%; } .kad-pilih button { font-size: 12.5px; } #watak h2 { padding: 14px 18px 8px; font-size: 18px; } }
 @media (max-width: 460px) { #bawah { gap: 7px; padding: 10px; } #bawah .btn { padding: 8px 6px; font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { #fail .folder, #sambut, #sambut > * { transition-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { #sambut, #sambut > * { transition-duration: .01s; } }
 /* Sembang */
 #sm-sembang#sm-sembang { border: 1px solid var(--garis); background: rgba(20,24,29,.95); color: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
 #sm-sembang#sm-sembang :is(header, form) { border-color: rgba(255,255,255,.14); } #sm-sembang#sm-sembang :is(.sm-sub, .sm-nota) { color: #c3ced9; } #sm-sembang#sm-sembang .sm-ikon { background: #e8edf2; } #sm-sembang#sm-sembang .sm-x { width: 44px; height: 44px; background: transparent; color: #fff; border-color: var(--garis); }

@@ -30,3 +30,7 @@
 ## 2.2.0 (menyentuh skrin dan fail)
 
 - Menyentuh skrin dengan telunjuk, siku bengkok; avatar melangkah sedikit ke depan; skrin hologram subjek diturunkan 0.2 m.
+
+## 2.3.0 (paparan hologram)
+
+- Panel daripada skrin hologram menggunakan gaya hologram (index.html) dengan garisan imbasan dan pancaran (`gaya.css`); jangan timpa `#fail .kertas` dengan gaya gelap biasa.
