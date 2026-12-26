@@ -11,13 +11,8 @@ html, body { background: #15181c; } #muat { background: #15181c; font-size: 17px
 #bedik { background: rgba(20,24,29,.36); border: 1.5px solid rgba(255,255,255,.5); box-shadow: none; } #bedik.aktif { background: rgba(20,24,29,.5); } #bedikTombol { background: rgba(255,255,255,.93); box-shadow: none; }
 #petunjuk { background: var(--kaca); } #panelLagu { background: rgba(20,24,29,.9); border-color: var(--garis); box-shadow: none; } #panelLagu.diseret { box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 #sambut strong { font-weight: 700; } #sambut small { text-transform: none; letter-spacing: 0; } #tiraiHub { background: #15181c; } #tiraiHub p { color: #fff; letter-spacing: 0; }
-/* Paparan daripada skrin hologram: gaya hologram (#fail .kertas dalam index.html) + garisan imbasan dan pancaran projektor */
+/* Paparan daripada skrin hologram: gaya hologram (#fail .kertas dalam index.html) berjejaring heksagon; tiada garisan imbasan atau pancaran */
 #fail.nampak { background: radial-gradient(circle at 50% 45%, rgba(8,60,90,.45), rgba(4,10,18,.66)); }
-#fail.nampak::after, #data.nampak::after { content: ""; position: fixed; z-index: -1; left: 50%; bottom: 0; width: min(640px, 96vw); height: 34vh; transform: translateX(-50%); background: linear-gradient(0deg, rgba(34,211,238,.42), rgba(34,211,238,0)); clip-path: polygon(38% 100%, 62% 100%, 100% 0, 0 0); pointer-events: none; animation: holoPancar 2.4s ease-in-out infinite; }
-#fail .folder::after { content: ""; position: absolute; z-index: 3; left: 6px; right: 6px; top: 0; height: 64px; background: linear-gradient(transparent, rgba(103,232,249,.22) 80%, rgba(236,254,255,.6) 98%, transparent); pointer-events: none; animation: holoSapu 3.4s linear infinite; }
-@keyframes holoSapu { from { top: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } to { top: calc(100% - 64px); opacity: 0; } }
-@keyframes holoPancar { 50% { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { #fail .folder::after { display: none; } #fail.nampak::after, #data.nampak::after { animation: none; } }
 /* Pemilih watak */
 #watak { position: fixed; z-index: 45; right: 20px; top: 20px; bottom: 20px; width: 380px; display: flex; flex-direction: column; border-radius: 18px; background: #fbfaf7; color: #1d242b; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
 #watak h2 { font-size: 20px; margin: 0; padding: 18px 18px 10px; } #watak h3, #watak label { display: block; font-size: 14px; font-weight: 700; margin: 16px 0 8px; }

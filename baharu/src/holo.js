@@ -1,15 +1,16 @@
-// Hologram cahaya sebenar: tiada latar legap. Cahaya campuran, garis imbas, lapisan berkedalaman, sesaran warna, pancaran projektor, debu dan objek 3D.
+// Hologram kaca cahaya: panel berlapis dengan gelang HUD dan jejaring heksagon, objek 3D berorbit, dinding kaca hologram dan orang hologram padu.
+// Tiada punca cahaya, pancaran, garis imbas atau kelipan.
 // Fail ini dikongsi oleh Bilik e-RPH, Bilik PBS dan Bilik Disiplin (salinan yang sama).
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PI = Math.PI, HURUF = '"Segoe UI", Roboto, sans-serif', V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const jam = { value: 0 };
-/** Tanpa komposer (kualiti rendah) campuran dibuat selepas pengekodan sRGB, jadi pancaran dan debu dimalapkan supaya tidak silau. */
+/** Tanpa komposer (kualiti rendah) campuran dibuat selepas pengekodan sRGB, jadi cahaya dimalapkan supaya tidak silau. */
 const akhir = (k) => `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#ifdef TONE_MAPPING\ngl_FragColor.rgb*=${k};\n#endif\n`, AKHIR = akhir('.92'), PUDAR = akhir('.5');
 const BISING = 'float hz(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hz(i),hz(i+vec2(1.,0.)),f.x),mix(hz(i+vec2(0.,1.)),hz(i+1.),f.x),f.y);}';
-/** Kelipan halus dan gangguan isyarat sekali-sekala; b: benih supaya setiap hologram berbeza. */
-const KELIP = 'float kelip(float t,float b){float k=.955+.045*sin(t*31.+b*7.)*sin(t*13.7+b);float g=step(.985,hz(vec2(floor(t*9.),b)));return k*(1.-.35*g*hz(vec2(floor(t*40.),b+3.)));}float ganggu(float t,float b){float s=floor(t*.45+b*3.1);float a=fract(t*.45+b*3.1);return step(.72,hz(vec2(s,b)))*step(a,.07);}';
+/** Jejaring heksagon: hx memulangkan kedudukan dalam sel dan nombor sel; hg jarak ke tepi sel. spk: warna pelangi halus kaca hologram. */
+const HEKS = 'vec4 hx(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 c=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5,h=vec4(p-c.xy*s,p-(c.zw+.5)*s);return dot(h.xy,h.xy)<dot(h.zw,h.zw)?vec4(h.xy,c.xy):vec4(h.zw,c.zw+9.73);}float hg(vec2 p){p=abs(p);return .5-max(dot(p,vec2(.5,.8660254)),p.x);}vec3 spk(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}';
 /** Cahaya ditambah pada latar, dan latar yang terang dimalapkan sedikit (alfa) supaya hologram kekal jelas di hadapan dinding cerah. */
 const tambahBahan = (o) => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide, ...o });
 /** material.opacity kekal boleh digunakan oleh kod sedia ada. */
@@ -21,24 +22,32 @@ function kanvas3(w, h, lapis) {       // tiga lapisan dalam satu tekstur: R hada
   const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; return t;
 }
 const VP = 'varying vec2 u;varying vec3 vp;varying vec3 wp;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;vp=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;gl_Position=projectionMatrix*viewMatrix*w;}';
-/** Panel cahaya. peta: tiga lapisan (panelHolo) atau gambar berwarna biasa (skrinHolo). */
+/** Warna terang (kuning, putih) dimalapkan supaya kaca tidak mengatasi tulisan. */
+const redup = (neon, had) => { const c = new T.Color(neon), l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; return c.multiplyScalar(Math.min(1, had / l)); };
+/** Panel kaca hologram: grid heksagon berkedalaman, gelang HUD berputar, denyut cahaya, tepi bercahaya dan kilauan pelangi. Stabil: tiada kelipan atau garis imbas.
+ *  peta: tiga lapisan (panelHolo) atau gambar berwarna biasa (skrinHolo). */
 function bahanPanel(peta, neon, l, t, benih, berwarna) {
   const m = tambahBahan({
-    uniforms: { peta: { value: peta }, w: { value: new T.Color(neon) }, t: jam, legap: { value: 1 }, terang: { value: 0 }, tekan: { value: -1 }, titik: { value: new T.Vector2(0.6, 0.45) }, saiz: { value: new T.Vector2(l, t) }, b: { value: benih } },
+    uniforms: { peta: { value: peta }, w: { value: berwarna ? redup(neon, 0.4) : new T.Color(neon) }, t: jam, legap: { value: 1 }, terang: { value: 0 }, tekan: { value: -1 }, titik: { value: new T.Vector2(0.6, 0.45) }, saiz: { value: new T.Vector2(l, t) }, b: { value: benih } },
     vertexShader: VP,
-    fragmentShader: `uniform sampler2D peta;uniform vec3 w;uniform float t,legap,terang,tekan,b;uniform vec2 saiz,titik;varying vec2 u;varying vec3 vp,wp;${BISING}${KELIP}
-      void main(){vec3 v=normalize(vp);float jrk=length(vp);vec2 lari=v.xy/max(abs(v.z),.35)*sign(v.z)/saiz;float g=ganggu(t,b);vec2 q=u;q.x+=g*(hz(vec2(floor(u.y*26.),floor(t*24.)))-.5)*.07;
-      float f=.0014+.0035*g+.0008*abs(v.x);${berwarna ? `
-      vec3 c=vec3(texture2D(peta,q+vec2(f,0.)).r,texture2D(peta,q).g,texture2D(peta,q-vec2(f,0.)).b);c=max(c-.035,0.)*1.5;float lum=max(c.r,max(c.g,c.b));c=mix(c,w*lum*1.25,.22);vec3 hal=c;` : `
-      vec3 d=vec3(texture2D(peta,q+vec2(f,0.)).r,texture2D(peta,q).r,texture2D(peta,q-vec2(f,0.)).r);float te=texture2D(peta,q-lari*.035).g,be=texture2D(peta,q-lari*.085).b;
-      vec3 c=d*mix(w,vec3(1.),.62)*1.5+te*w*1.35+be*w*.55;vec3 hal=c;`}
-      float garis=u.y*saiz.y*150.-t*2.4,lebar=fwidth(garis),sc=mix(.5+.5*sin(garis*6.2832),.5,smoothstep(.25,.6,lebar));
-      float sapu=fract(u.y*.8+t*.11+b*.37);sapu=pow(max(sapu,0.),22.);vec2 e=max(min(u,1.-u),0.)*saiz;float tepi=smoothstep(0.,.05,min(e.x,e.y));
-      float isi=(.035+.11*pow(clamp(1.-u.y,0.,1.),2.2))*(.75+.25*ns(vec2(u.x*5.+t*.15,u.y*3.-t*.5+b)))+.05*terang;
-      c=c*(.74+.34*sc)+w*(isi*(.55+.6*sc)+sapu*.3)*tepi;c+=w*${berwarna ? '.012' : '.03'}*(hz(floor(u*saiz*420.)+floor(t*20.))-.5);
-      if(tekan>=0.){vec2 r=(u-titik)*saiz;float rr=length(r),k=tekan;c+=mix(w,vec3(1.),.4)*exp(-pow((rr-k*.75)*22.,2.))*(1.-k)*1.6+w*exp(-rr*rr*90.)*(1.-k)*2.2;}
-      float serong=smoothstep(.02,.3,abs(v.z)),dekat=smoothstep(.45,1.15,jrk);
-      c=max(c,0.)*kelip(t,b)*legap*(1.+.35*terang)*serong*dekat;gl_FragColor=vec4(c,min(.82,max(c.r,max(c.g,c.b))*.9+.16*legap*serong*dekat*tepi));${AKHIR}}`,
+    fragmentShader: `uniform sampler2D peta;uniform vec3 w;uniform float t,legap,terang,tekan,b;uniform vec2 saiz,titik;varying vec2 u;varying vec3 vp,wp;${BISING}${HEKS}
+      float gl(vec2 p,float R,float lb,float n,float isi,float kj){float r=length(p),f=fwidth(r)+.0004,a=atan(p.y,p.x)/6.2832,s=fract(a*n+t*kj),q=fwidth(a*n);q=min(q,.2);float g=smoothstep(lb+f,lb,abs(r-R));return g*(isi>=1.?1.:smoothstep(0.,q+.01,s)*smoothstep(isi+q+.01,isi,s));}
+      void main(){vec3 v=normalize(vp);float jrk=length(vp);vec2 lari=v.xy/max(abs(v.z),.35)*sign(v.z),p=(u-.5)*saiz,e=saiz*.5-abs(p);
+      vec2 k=abs(p)-saiz*.5+.05;float sd=length(max(k,0.))+min(max(k.x,k.y),0.)-.05,fs=fwidth(sd)+.0004,dlm=smoothstep(fs,-fs,sd),tp=-sd;vec3 putih=mix(w,vec3(1.),.6);
+      ${berwarna ? `vec3 c=max(texture2D(peta,u).rgb-.03,0.)*1.5;float lum=max(c.r,max(c.g,c.b));c=mix(c,w*lum*1.2,.14);vec2 o=p*vec2(1.,1.);float hs=9.;` : `
+      vec3 d=texture2D(peta,u).rgb;float te=texture2D(peta,u-lari*.03/saiz).g;vec3 c=d.r*mix(w,vec3(1.),.8)*1.08+te*w*1.3;vec2 o=p-vec2(0.,saiz.y*.17);float hs=15.;
+      vec2 o1=o+lari*.03,o2=o+lari*.06;float R=saiz.y*.243;
+      c+=putih*gl(o,R,.0016,3.,.72,.045)*1.05+w*(gl(o1,R*1.09,.0035,24.,.42,-.12)*.85+gl(o1,R*1.17,.0009,1.,2.,0.)*.5+gl(o2,R*1.24,.0022,2.,.3,.09)*1.1+gl(o2,R*.86,.0008,1.,2.,0.)*.35+gl(o,R*1.17,.006,2.,.035,-.06)*1.5);
+      float dl=length(o);c+=w*exp(-dl*dl/(R*R*.55))*.16;`}
+      vec2 g=p+lari*.09;vec4 h=hx(g*hs);float hd=hg(h.xy),fh=fwidth(g.x*hs)+fwidth(g.y*hs),gr=smoothstep(.035+fh,.0,hd),rj=length(g-vec2(0.,saiz.y*.1)),dn=fract(t*.085+b*.37),dy=exp(-pow((rj-dn*1.5*max(saiz.x,saiz.y))*3.4,2.))*smoothstep(0.,.12,dn)*smoothstep(1.,.55,dn);
+      float sel=hz(h.zw+b),ny=smoothstep(.78,1.,sel)*pow(.5+.5*sin(t*(.35+sel*.5)+sel*40.),3.)*smoothstep(.02,.16,hd);
+      float rd=${berwarna ? '.45' : '1.'},tepi=exp(-tp*tp*2600.)*1.15+exp(-tp*26.)*.32+exp(-tp*7.)*.12;
+      c+=w*((gr*(.04+.34*dy)+ny*.12+dy*.03)*rd+tepi)+w*(.055+.05*pow(clamp(1.-u.y,0.,1.),2.)+.05*terang)*${berwarna ? '.45' : '1.'};
+      float mir=1.-abs(v.z);vec3 pl=spk(u.x*.55+u.y*.35+dot(v.xy,vec2(.9,.6))+b*.13);float kl=pow(max(0.,1.-abs(dot(p/saiz.y,vec2(.8,.6))-v.x*1.1+v.y*.5)*1.7),3.);
+      c+=mix(w,pl,.65)*(.045+.22*mir*mir+.07*kl)*rd+putih*kl*.022;
+      if(tekan>=0.){vec2 r=(u-titik)*saiz;float rr=length(r),q=tekan;c+=putih*exp(-pow((rr-q*.75)*22.,2.))*(1.-q)*1.5+w*gr*exp(-pow((rr-q*.75)*7.,2.))*(1.-q)*1.6+w*exp(-rr*rr*90.)*(1.-q)*2.2;}
+      float serong=smoothstep(.02,.3,abs(v.z)),dekat=smoothstep(.45,1.15,jrk),kk=legap*serong*dekat*dlm;
+      c=max(c,0.)*(1.+.3*terang)*kk;gl_FragColor=vec4(c,min(.9,max(c.r,max(c.g,c.b))*.9+${berwarna ? '.72' : '.4'}*kk));${AKHIR}}`,
   });
   return ikatLegap(m);
 }
@@ -47,12 +56,11 @@ export function panelHolo(l, t, neon, lapis, { benih = 0, px = 1024 } = {}) { co
 export function skrinHolo(l, t, neon, peta, { benih = 0 } = {}) { const j = new T.Mesh(new T.PlaneGeometry(l, t), bahanPanel(peta, neon, l, t, benih, true)); j.renderOrder = 4; return j; }
 
 // ---------- Lukisan lapisan panel ----------
-/** Bingkai siku, grid dan tanda ukur: rupa paparan yang dipancarkan, bukan kad. */
-export const bingkaiHolo = (x, w, h) => { const m = h * 0.045, s = h * 0.15; x.strokeStyle = '#fff'; x.lineWidth = h * 0.012; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = a ? w - m : m, Y = b ? h - m : m, p = a ? -1 : 1, q = b ? -1 : 1; x.beginPath(); x.moveTo(X + p * s, Y); x.lineTo(X, Y); x.lineTo(X, Y + q * s); x.stroke(); } x.globalAlpha = 0.4; x.lineWidth = h * 0.004; x.strokeRect(m, m, w - 2 * m, h - 2 * m); for (let i = 0; i < 24; i++) { x.fillStyle = '#fff'; x.fillRect(m + s * 1.3 + i * (w - 2 * m - s * 2.6) / 23, h - m - (i % 4 ? h * 0.016 : h * 0.032), h * 0.005, i % 4 ? h * 0.016 : h * 0.032); } x.globalAlpha = 1; };
-export const gridHolo = (x, w, h) => { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.globalAlpha = 0.34; const n = h / 9; for (let a = n / 2; a < w; a += n) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, h); x.stroke(); } for (let b = n / 2; b < h; b += n) { x.beginPath(); x.moveTo(0, b); x.lineTo(w, b); x.stroke(); } x.globalAlpha = 0.5; x.lineWidth = 3; for (const r of [0.2, 0.31, 0.4]) { x.setLineDash([h * 0.05, h * 0.03 * (1 + r)]); x.beginPath(); x.arc(w / 2, h * 0.4, h * r, 0, 7); x.stroke(); } x.setLineDash([]); x.globalAlpha = 1; };
+/** Bingkai siku dan tanda ukur halus. */
+export const bingkaiHolo = (x, w, h) => { const m = h * 0.05, s = h * 0.12; x.strokeStyle = '#fff'; x.lineWidth = h * 0.009; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = a ? w - m : m, Y = b ? h - m : m, p = a ? -1 : 1, q = b ? -1 : 1; x.beginPath(); x.moveTo(X + p * s, Y); x.lineTo(X + p * h * 0.03, Y); x.quadraticCurveTo(X, Y, X, Y + q * h * 0.03); x.lineTo(X, Y + q * s); x.stroke(); } x.globalAlpha = 0.6; for (let i = 0; i < 24; i++) { x.fillStyle = '#fff'; x.fillRect(m + s * 1.3 + i * (w - 2 * m - s * 2.6) / 23, h - m - (i % 4 ? h * 0.01 : h * 0.022), h * 0.004, i % 4 ? h * 0.01 : h * 0.022); } x.globalAlpha = 1; };
 export function tulisHolo(x, s, X, Y, maks, saiz, { baris = 3, tebal = 700 } = {}) {
   const pecah = (z) => { x.font = `${tebal} ${z}px ${HURUF}`; const o = []; let b = ''; for (const p of s.split(' ')) { const q = b ? `${b} ${p}` : p; if (b && x.measureText(q).width > maks) { o.push(b); b = p; } else b = q; } o.push(b); return o; }; let z = saiz, L; do { L = pecah(z); z -= 2; } while ((L.length > baris || L.some((v) => x.measureText(v).width > maks)) && z > 14); z += 2;
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = z * 0.22; L.forEach((v, i) => x.fillText(v, X, Y + (i - (L.length - 1) / 2) * z * 1.12)); x.shadowBlur = 0; return z;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = z * 0.07; L.forEach((v, i) => x.fillText(v, X, Y + (i - (L.length - 1) / 2) * z * 1.12)); x.shadowBlur = 0; return z;
 }
 
 // ---------- Objek 3D hologram ----------
@@ -98,26 +106,19 @@ const BENTUK = {
 };
 const simpanObjek = new Map();
 const jirim = (neon, kuat, benih, garis) => ikatLegap(tambahBahan({
-  uniforms: { w: { value: new T.Color(neon) }, t: jam, k: { value: kuat }, b: { value: benih }, legap: { value: 1 } }, side: garis ? T.FrontSide : T.DoubleSide,
-  vertexShader: `varying vec3 n;varying vec3 e;varying vec3 wp;uniform float t,b;${BISING}${KELIP}void main(){vec4 p=modelMatrix*vec4(position,1.);float g=ganggu(t,b);p.x+=g*(hz(vec2(floor(p.y*40.),floor(t*24.)))-.5)*.09;wp=p.xyz;n=${garis ? 'vec3(0.)' : 'mat3(modelMatrix)*normal'};e=cameraPosition-p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-  fragmentShader: `uniform vec3 w;uniform float t,k,b,legap;varying vec3 n,e,wp;${BISING}${KELIP}void main(){float l=wp.y*95.-t*1.6,f=fwidth(l),sc=mix(.5+.5*sin(l*6.2832),.5,smoothstep(.25,.6,f));float sapu=pow(fract(wp.y*.9-t*.16+b),40.);
-    ${garis ? 'vec3 c=mix(w,vec3(1.),.35)*(.55+.35*sc+sapu*.35);' : 'float r=pow(clamp(1.-abs(dot(normalize(n),normalize(e))),0.,1.),1.7);vec3 c=w*(.12+.85*r)*(.45+.85*sc)+mix(w,vec3(1.),.6)*pow(r,4.)*.55+w*sapu*.22;'}
-    c=max(c,0.)*k*kelip(t,b)*legap*smoothstep(.3,.9,length(e));gl_FragColor=vec4(c,min(.7,max(c.r,max(c.g,c.b))*.6));${akhir('.7')}}`,
+  uniforms: { w: { value: new T.Color(neon) }, t: jam, k: { value: kuat }, b: { value: benih }, legap: { value: 1 } }, side: T.FrontSide,
+  vertexShader: `varying vec3 n,e,lp;void main(){vec4 p=modelMatrix*vec4(position,1.);lp=position;n=${garis ? 'vec3(0.)' : 'mat3(modelMatrix)*normal'};e=cameraPosition-p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader: `uniform vec3 w;uniform float t,k,b,legap;varying vec3 n,e,lp;${HEKS}void main(){float al=.5+.5*sin(dot(lp,vec3(3.1,4.7,2.3))-t*1.1+b*3.),lg=.82+.18*al;
+    ${garis ? 'vec3 c=mix(w,vec3(1.),.5)*(.3+.6*al*al);float a=.3;' : 'vec3 N=normalize(n),E=normalize(e);float q=abs(dot(N,E)),r=pow(clamp(1.-q,0.,1.),2.2),s=clamp(.25+.55*q+.45*N.y,0.,1.2),kl=pow(max(0.,dot(reflect(-E,N),normalize(vec3(.1,.95,.1)+E*.6))),22.);vec3 pl=spk(q*.8+lp.y*.5+b*.2+t*.03);vec3 c=mix(w,vec3(1.),.12)*(.1+.72*s*s)*lg+mix(w,pl,.45)*r*1.05+mix(w,vec3(1.),.75)*(kl*.7+pow(r,3.)*.5);float a=.72;'}
+    float kk=k*legap*smoothstep(.3,.9,length(e));c=max(c,0.)*kk;gl_FragColor=vec4(c,min(.86,max(c.r,max(c.g,c.b))*.6+a*min(kk,1.)));${akhir('.78')}}`,
 }));
 /** Objek 3D bercahaya: isi berpinggir terang serta garis rangka. saiz dalam meter. */
 export function objekHolo(nama, neon, saiz = 0.36, { benih = 0, kuat = 1 } = {}) {
-  if (!simpanObjek.has(nama)) { const g = mergeGeometries((BENTUK[nama] || BENTUK.book)().map((q) => { const h = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(h.attributes)) if (!['position', 'normal'].includes(k)) h.deleteAttribute(k); h.clearGroups?.(); return h; })); simpanObjek.set(nama, [g, new T.EdgesGeometry(g, nama === 'otak' ? 75 : 34)]); }
+  if (!simpanObjek.has(nama)) { const g = mergeGeometries((BENTUK[nama] || BENTUK.book)().map((q) => { const h = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(h.attributes)) if (!['position', 'normal'].includes(k)) h.deleteAttribute(k); h.clearGroups?.(); return h; })); simpanObjek.set(nama, [g, new T.EdgesGeometry(g, nama === 'otak' ? 75 : 38)]); }
   const [g, e] = simpanObjek.get(nama), o = new T.Group(), a = new T.Mesh(g, jirim(neon, kuat, benih, false)), b = new T.LineSegments(e, jirim(neon, kuat * 0.75, benih, true)); a.renderOrder = 5; b.renderOrder = 6; o.add(a, b); o.scale.setScalar(saiz); o.userData.bahan = [a.material, b.material]; return o;
 }
 
-// ---------- Projektor, pancaran, debu ----------
-/** Pancaran dari kanta (di y0) melebar ke panel selebar l pada ketinggian y1. */
-export function pancaran(neon, l, y0, y1, { mula = 0.07, d = 0.1, benih = 0, kuat = 1 } = {}) {
-  const v = [], u = [], id = [], sudut = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const [a, b] = sudut[i], [c, e] = sudut[(i + 1) % 4], q = v.length / 3; v.push(a * mula, y0, b * mula, c * mula, y0, e * mula, c * l / 2, y1, e * d / 2, a * l / 2, y1, b * d / 2); u.push(0, 0, 1, 0, 1, 1, 0, 1); id.push(q, q + 1, q + 2, q, q + 2, q + 3); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(id);
-  const m = ikatLegap(tambahBahan({ uniforms: { w: { value: new T.Color(neon) }, t: jam, b: { value: benih }, legap: { value: 1 }, k: { value: kuat } }, vertexShader: VP, fragmentShader: `uniform vec3 w;uniform float t,b,legap,k;varying vec2 u;varying vec3 vp,wp;${BISING}${KELIP}void main(){float s=ns(vec2(u.x*26.+b*9.,t*.35))*.6+ns(vec2(u.x*70.,t*.6+b))*.4;float y1=clamp(1.-u.y,0.,1.);float a=pow(y1,1.25)*.34+.035*y1;a*=.45+.9*s*s;a*=.8+.2*sin((u.y*14.-t*1.8)*3.);a*=smoothstep(0.,.03,y1);vec3 c=w*a*k*legap*kelip(t,b)*smoothstep(.3,1.2,length(vp));gl_FragColor=vec4(c,min(.4,a*k*.3));${PUDAR}}` }));
-  const j = new T.Mesh(g, m); j.renderOrder = 3; return j;
-}
+// ---------- Zarah, gelang orbit dan dinding kaca ----------
 /** Zarah debu yang berkilau di dalam cahaya. */
 export function debu(neon, l, t, d, n = 46, benih = 1) {
   const p = new Float32Array(n * 3), q = new Float32Array(n); let s = benih * 7919 + 13; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < n; i++) { p.set([(r() - 0.5) * l, (r() - 0.5) * t, (r() - 0.5) * d], i * 3); q[i] = r(); }
@@ -125,28 +126,45 @@ export function debu(neon, l, t, d, n = 46, benih = 1) {
   const m = ikatLegap(tambahBahan({ uniforms: { w: { value: new T.Color(neon) }, t: jam, tg: { value: t }, sk: { value: 700 }, legap: { value: 1 } }, vertexShader: 'attribute float q;uniform float t,tg,sk;varying float a;void main(){vec3 p=position;float u=fract((p.y/tg+.5)+t*(.02+.05*q));p.y=(u-.5)*tg;p.x+=.03*sin(t*.7+q*40.);p.z+=.03*cos(t*.6+q*31.);a=smoothstep(0.,.12,u)*smoothstep(1.,.8,u)*(.35+.65*pow(.5+.5*sin(t*(1.+q*2.)+q*60.),2.));vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(sk*(.003+.004*q)/-m.z,1.,7.);}', fragmentShader: `uniform vec3 w;uniform float legap;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(w,vec3(1.),.45)*a*legap*smoothstep(.5,.05,d)*1.2,0.);${PUDAR}}` }));
   const j = new T.Points(g, m); j.renderOrder = 6; j.onBeforeRender = (R) => { m.uniforms.sk.value = R.domElement.height; }; return j;
 }
-/** Kepala projektor: cakera logam, kanta bercahaya dan gelang. bahanLogam dikongsi bilik. */
-export function projektor(neon, logam, r = 0.13) {
-  const g = new T.Group(), c = (w, k) => new T.MeshBasicMaterial({ color: new T.Color(w).multiplyScalar(k) }), t = (geo, m, y) => { const j = new T.Mesh(geo, m); j.position.y = y; j.castShadow = j.receiveShadow = m === logam; g.add(j); return j; };
-  t(new T.LatheGeometry([[0, 0], [r * 1.25, 0], [r * 1.28, 0.012], [r * 1.15, 0.035], [r * 0.92, 0.045], [r * 0.85, 0.038], [0, 0.034]].map((p) => new T.Vector2(...p)), 40), logam, 0); t(new T.TorusGeometry(r * 1.02, 0.005, 6, 48).rotateX(PI / 2), c(neon, 2), 0.042); t(new T.SphereGeometry(r * 0.62, 28, 10, 0, PI * 2, 0, PI / 2).scale(1, 0.35, 1), c(new T.Color(neon).lerp(new T.Color('#ffffff'), 0.35), 2.6), 0.034); return g;
+const bahanGelang = (neon) => ikatLegap(tambahBahan({ uniforms: { w: { value: new T.Color(neon) }, legap: { value: 1 } }, side: T.FrontSide, vertexShader: 'varying float j;varying vec2 u;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);j=length(p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: `uniform vec3 w;uniform float legap;varying float j;varying vec2 u;void main(){vec3 c=mix(w,vec3(1.),.35)*1.1*legap*smoothstep(1.1,2.2,j)*(.35+.65*u.x);gl_FragColor=vec4(c,.4*max(c.r,max(c.g,c.b)));${AKHIR}}` }));
+/** Gelang orbit nipis yang mengelilingi objek pada paksi berbeza. */
+export function orbitHolo(neon, R, tebal = 0.0024) {
+  const g = new T.Group(), L = [[1, 1.75, 0.35, 0.2, 0.55], [1.12, 1.35, -0.6, 0.5, -0.42], [1.24, 0.5, 1.2, -0.4, 0.8]].map(([r, busur, a, c, kj]) => { const p = new T.Group(), j = new T.Mesh(new T.TorusGeometry(R * r, tebal, 6, 90, PI * busur).rotateX(PI / 2), bahanGelang(neon)), m = new T.Mesh(new T.SphereGeometry(tebal * 3.2, 12, 8).translate(R * r, 0, 0), j.material); j.renderOrder = m.renderOrder = 6; j.add(m); p.rotation.set(a, 0, c); p.add(j); g.add(p); return [j, kj]; });
+  g.userData.kemas = (e) => { for (const [j, kj] of L) j.rotation.y = e * kj; }; return g;
 }
-let petaPudar = null;
-/** Tompok cahaya di lantai atau permukaan. */
-export function tompok(neon, l, d, kuat = 0.5) { petaPudar ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#777'); g.addColorStop(0.7, '#1c1c1c'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })(); const j = new T.Mesh(new T.PlaneGeometry(l, d).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: petaPudar, color: new T.Color(neon), transparent: true, opacity: kuat, blending: T.AdditiveBlending, depthWrite: false })); j.renderOrder = 2; return j; }
+/** Hologram terapung bebas: objek 3D, gelang orbit dan zarah halus. Tiada projektor atau pancaran. */
+export function apungHolo(objek, neon, saiz, { benih = 4, kuat = 1.35, zarah = 40 } = {}) {
+  const q = new T.Group(), o = objekHolo(objek, neon, saiz, { benih, kuat }), r = orbitHolo(neon, saiz * 0.72, Math.max(0.0012, saiz * 0.0042)); q.add(o, r); if (zarah) q.add(debu(neon, saiz * 1.7, saiz * 1.4, saiz * 1.7, zarah, benih + 1));
+  q.userData.kemas = (e) => { o.rotation.y = e * 0.4 + benih; o.position.y = Math.sin(e * 0.9 + benih) * saiz * 0.025; r.userData.kemas(e); }; return q;
+}
+/** Dinding kaca hologram: kaca gelap berkilat dengan jejaring heksagon dua lapisan di dalamnya, denyut cahaya perlahan dan tepi bercahaya. */
+export function dindingKaca(l, t, neon, benih = 0) {
+  const m = new T.MeshStandardMaterial({ color: '#0b1524', roughness: 0.36, metalness: 0.55, envMapIntensity: 1.3 }), U = { t: jam, w: { value: redup(neon, 0.4) }, saizK: { value: new T.Vector2(l, t) }, bK: { value: benih } };
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { tK: U.t, wK: U.w, saizK: U.saizK, bK: U.bK });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 uK;varying vec3 vK;').replace('#include <project_vertex>', '#include <project_vertex>\nuK=uv;vK=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-transformed;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float tK,bK;uniform vec3 wK;uniform vec2 saizK;varying vec2 uK;varying vec3 vK;${BISING}${HEKS}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      {vec2 p=(uK-.5)*saizK;vec3 v=normalize(vK);vec2 lr=v.xy/max(abs(v.z),.35);vec3 c=wK*(.022+.05*pow(1.-uK.y,2.));float dn=fract(tK*.05+bK*.31),rj=length(p-vec2(0.,-.1)),dy=exp(-pow((rj-dn*1.4*max(saizK.x*.6,saizK.y))*1.9,2.))*smoothstep(0.,.1,dn)*smoothstep(1.,.6,dn);
+      for(int i=0;i<2;i++){float k=float(i),hs=i==0?5.2:10.4;vec2 g=p-lr*(.05+.16*k);vec4 h=hx(g*hs+bK);float d=hg(h.xy),f=fwidth(g.x*hs)+fwidth(g.y*hs),gr=smoothstep(.018+f,.0,d),sl=hz(h.zw+bK*3.),ny=smoothstep(.8,1.,sl)*pow(.5+.5*sin(tK*(.25+sl*.4)+sl*50.),3.)*smoothstep(0.,.3,d);
+      c+=wK*(gr*(i==0?.042:.016)*(1.+3.4*dy)+ny*(i==0?.075:.04));}
+      vec2 e=saizK*.5-abs(p);float tp=min(e.x,e.y);c+=wK*(exp(-tp*9.)*.16+exp(-tp*70.)*.7);float m1=1.-abs(v.z);c+=mix(wK,spk(uK.x*.7+uK.y*.3+v.x*.8),.6)*(.012+.09*m1*m1);totalEmissiveRadiance+=c;}`); };
+  m.customProgramCacheKey = () => 'dindingKaca'; const j = new T.Mesh(new T.PlaneGeometry(l, t), m); j.receiveShadow = true; return j;
+}
 
-/** Orang sebagai hologram: tampalan pada bahan avatar (pinggir bercahaya, garis imbas, kelipan). U.k: 0 biasa, 1 hologram penuh. */
+/** Orang sebagai hologram padu: warna asal masih kelihatan, disaluti cahaya biru di pinggir. Legap sepenuhnya, jadi tiada bahagian dalam badan yang tembus.
+ *  U.k: 0 biasa, 1 hologram; U.n: ketinggian yang sudah terbentuk (0 hingga 1), badan muncul dari kaki ke kepala. */
 export function tampalOrang(m, U) {
   const a = m.onBeforeCompile, k0 = m.customProgramCacheKey?.bind(m), asal = k0 ? k0() : ''; m.onBeforeCompile = (x, r) => {
-    a?.call(m, x, r); x.uniforms.jH = jam; x.uniforms.kH = U.k; x.uniforms.wH = U.w; x.uniforms.bH = U.b;
-    x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pH;uniform float jH,bH,kH;' + BISING + KELIP).replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 hW=modelMatrix*vec4(transformed,1.);pH=hW.xyz;float gH=ganggu(jH,bH)*kH;gl_Position.x+=gH*(hz(vec2(floor(hW.y*30.),floor(jH*24.)))-.5)*.05*gl_Position.w;}');
-    x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 pH;uniform float jH,kH,bH;uniform vec3 wH;' + BISING + KELIP).replace('#include <opaque_fragment>', `{vec3 nH=normalize(normal);float rH=pow(1.-abs(dot(nH,normalize(vViewPosition))),1.9);float lH=pH.y*95.-jH*1.6,fH=fwidth(lH),sH=mix(.5+.5*sin(lH*6.2832),.5,smoothstep(.25,.6,fH));float gl=dot(outgoingLight,vec3(.3,.59,.11));float sp=pow(fract(pH.y*.45-jH*.13+bH),16.);
-      vec3 cH=mix(outgoingLight,wH*(.25+gl*1.5),.5)*(.62+.45*sH)+wH*rH*.85+wH*sp*.45;outgoingLight=mix(outgoingLight,cH*kelip(jH,bH),kH);diffuseColor.a*=mix(1.,clamp(.66+.34*rH+.12*sH,0.,1.),kH);}\n#include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => `${asal}|holoOrang`; m.needsUpdate = true; return m;
+    a?.call(m, x, r); x.uniforms.jH = jam; x.uniforms.kH = U.k; x.uniforms.wH = U.w; x.uniforms.nH_ = U.n;
+    x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pH;').replace('#include <project_vertex>', '#include <project_vertex>\npH=(modelMatrix*vec4(transformed,1.)).xyz;');
+    x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 pH;uniform float jH,kH,nH_;uniform vec3 wH;' + HEKS).replace('#include <opaque_fragment>', `{vec3 nH=normalize(normal);float qH=clamp(abs(dot(nH,normalize(vViewPosition))),0.,1.),rH=pow(1.-qH,2.4);
+      vec4 hH=hx(vec2(pH.x+pH.z*.6,pH.y)*22.);float had=nH_*2.15-.05*fract(sin(dot(hH.zw,vec2(12.98,78.2)))*43758.5);if(nH_<.999&&pH.y>had)discard;float tl=nH_<.999?exp(-(had-pH.y)*16.):0.;
+      float gl=dot(outgoingLight,vec3(.3,.59,.11));vec3 cH=mix(outgoingLight*.92,wH*(.05+gl),.12)+mix(wH,spk(qH*.7+pH.y*.4),.25)*rH*.72+wH*(.03+.03*(.5+.5*sin(pH.y*2.4-jH*.9)))+mix(wH,vec3(1.),.5)*tl*1.6;outgoingLight=mix(outgoingLight,cH,kH);}\n#include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => `${asal}|holoOrang2`; m.needsUpdate = true; return m;
 }
 
-/** Satu hologram subjek lengkap: panel cahaya berlapis, objek 3D berputar, pancaran dan debu. m: kumpulan pada pusat panel; y: tinggi pusat panel di dunia. */
-export function unitHolo(m, { nama, objek, neon, l, t, y, benih = 0, atas = false, dasarY = 0.14, atasY = 2.8, label = '' }) {
-  const lapis = [(x, w, h) => { tulisHolo(x, nama, w / 2, h * 0.775, w * 0.84, h * 0.165, { baris: 2 }); }, (x, w, h) => { bingkaiHolo(x, w, h); x.fillStyle = '#fff'; x.globalAlpha = 0.55; x.fillRect(w * 0.36, h * 0.615, w * 0.28, h * 0.006); if (label) { x.font = `600 ${h * 0.05}px ${HURUF}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(label, h * 0.13, h * 0.12); } x.globalAlpha = 1; }, gridHolo];
-  const panel = panelHolo(l, t, neon, lapis, { benih }), o = objekHolo(objek, neon, t * 0.43, { benih: benih + 0.5 }); o.position.set(0, t * 0.17, 0.1); const pr = pancaran(neon, l * 0.94, (atas ? atasY : dasarY) - y, (atas ? 1 : -1) * t * 0.46, { benih }); pr.position.z = -0.02; const db = debu(neon, l, t * 1.25, 0.34, 40, benih + 1); db.position.z = 0.06; m.add(pr, panel, o, db);
-  let mula = -9, dulu = 0; return { panel, objek: o, pancar: pr, kemas(e, h) { if (h.tekan > dulu + 0.4) mula = e; dulu = h.tekan; const k = (e - mula) / 0.9, U = panel.material.uniforms; U.tekan.value = k < 1 ? k : -1; U.terang.value = h.terang; U.titik.value.set(0.5 + 0.145 / l, 0.5 + (Math.min(h.asasY + 0.3, Math.max(h.asasY - 0.36, 1.42)) + 0.03 - h.asasY) / t); o.rotation.y = Math.sin(e * 0.55 + benih * 1.7) * 0.75; o.rotation.x = 0.1 + Math.sin(e * 0.37 + benih) * 0.07; o.position.y = t * 0.17 + Math.sin(e * 1.1 + benih) * 0.008; o.scale.setScalar(t * 0.43 * (1 + 0.1 * h.terang)); for (const b of o.userData.bahan) b.opacity = 0.85 + 0.3 * h.terang; pr.material.opacity = (1 + 0.5 * h.terang) * (1 - 0.8 * h.zk); } };
+/** Satu hologram subjek lengkap: panel kaca berlapis, objek 3D berorbit dan zarah halus. m: kumpulan pada pusat panel. */
+export function unitHolo(m, { nama, objek, neon, l, t, benih = 0, label = '' }) {
+  const lapis = [(x, w, h) => { x.font = `700 ${h * 0.1}px ${HURUF}`; const satu = x.measureText(nama).width < w * 0.84; tulisHolo(x, nama, w / 2, h * (satu ? 0.835 : 0.815), w * 0.84, h * (satu ? 0.15 : 0.105), { baris: satu ? 1 : 2 }); }, (x, w, h) => { bingkaiHolo(x, w, h); x.fillStyle = '#fff'; if (label) { x.globalAlpha = 0.75; x.font = `600 ${h * 0.045}px ${HURUF}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(label, h * 0.13, h * 0.12); } x.globalAlpha = 1; }, null];
+  const panel = panelHolo(l, t, neon, lapis, { benih }), o = objekHolo(objek, neon, t * 0.45, { benih: benih + 0.5 }), y0 = t * 0.17, r = orbitHolo(neon, t * 0.2, 0.0014), db = debu(neon, l * 0.9, t * 0.9, 0.3, 26, benih + 1); o.position.set(0, y0, 0.12); r.position.copy(o.position); db.position.z = 0.1; m.add(panel, o, r, db);
+  let mula = -9, dulu = 0; return { panel, objek: o, kemas(e, h) { if (h.tekan > dulu + 0.4) mula = e; dulu = h.tekan; const k = (e - mula) / 0.9, U = panel.material.uniforms; U.tekan.value = k < 1 ? k : -1; U.terang.value = h.terang; U.titik.value.set(0.5 + 0.145 / l, 0.5 + (Math.min(h.asasY + 0.3, Math.max(h.asasY - 0.36, 1.42)) + 0.03 - h.asasY) / t); o.rotation.y = Math.sin(e * 0.55 + benih * 1.7) * 0.75; o.rotation.x = 0.1 + Math.sin(e * 0.37 + benih) * 0.07; o.position.y = r.position.y = y0 + Math.sin(e * 1.1 + benih) * 0.008; o.scale.setScalar(t * 0.45 * (1 + 0.1 * h.terang)); r.userData.kemas(e); for (const b of o.userData.bahan) b.opacity = 0.9 + 0.25 * h.terang; } };
 }

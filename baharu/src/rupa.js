@@ -1,4 +1,4 @@
-// Kemasan bilik: parket sebenar, teduhan sudut, simbahan lampu dinding, siling berlampu dan taman di luar tingkap.
+// Kemasan bilik: parket sebenar, teduhan sudut, simbahan lampu dinding, siling berlampu, buku sebenar dan taman di luar tingkap.
 // Fail ini dikongsi oleh Bilik e-RPH, Bilik PBS dan Bilik Disiplin (salinan yang sama).
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -49,13 +49,64 @@ export function cerahDaun(p) { p.traverse((o) => { if (o.isMesh && o.material.si
 /** Kain bertenun: peta benjol untuk sofa dan kerusi. */
 let tenun = null; export function kain(warna, kasar = 0.95) { tenun ??= (() => { const t = peta(kanvas(128, 128, (x) => { for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const g = (i + j) % 2 ? 210 : 120, q = (Math.sin(i * 12.9 + j * 78.2) * 43758.5 % 1) * 30; x.fillStyle = `rgb(${g + q},${g + q},${g + q})`; x.fillRect(i * 4, j * 4, 4, 4); } }), false); t.repeat.set(26, 26); return t; })(); return bahan({ color: warna, roughness: kasar, bumpMap: tenun, bumpScale: 0.55 }); }
 
+// ---------- Buku sebenar: tulang membulat, kulit keras, blok kertas yang masuk ke dalam, tajuk pada tulang ----------
+const JUDUL = ['Matematik', 'Sejarah', 'Kamus Bahasa', 'Sains', 'Geografi', 'Fizik', 'Kimia', 'Biologi', 'Sastera', 'Ensiklopedia', 'Atlas Dunia', 'Kaunseling', 'Disiplin Positif', 'Psikologi', 'Kepimpinan', 'Pedagogi', 'Prakarya', 'Ekonomi', 'Cerpen Pilihan', 'Puisi Moden', 'English Grammar', 'Pendidikan Islam', 'Pendidikan Moral', 'Reka Bentuk', 'Perakaunan', 'Seni Visual', 'Muzik', 'Sukan', 'Astronomi', 'Alam Sekitar', 'Teknologi', 'Komputer'];
+const KULIT_BUKU = ['#27384f', '#6e2a28', '#c9b78f', '#33503f', '#7d5a2c', '#ddd6c6', '#433f5c', '#9a4a2b', '#22292f', '#5c7480', '#8b2f3c', '#1f5560', '#b5863a', '#3d4a2a', '#e6e2d8', '#51343c'];
+let setBuku = null;
+function sediaBuku() {
+  if (setBuku) return setBuku; const N = 16, W = 128, H = 512, r = rawak(2026), gelapTeks = (w) => { const c = new T.Color(w), l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return l > 0.32; };
+  const lukis = (x) => JUDUL.forEach((j, i) => {
+    const X = (i % N) * W, Y = Math.floor(i / N) * H, w = KULIT_BUKU[(i * 7 + (i / N | 0) * 3) % KULIT_BUKU.length], cerah = gelapTeks(w), emas = cerah ? '#5b3a1c' : '#d9b86a', gaya = i % 5; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.fillStyle = w; x.fillRect(X, Y, W, H);
+    for (let k = 0; k < 1500; k++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '10,8,6'},${r() * 0.07})`; x.fillRect(X + r() * W, Y + r() * H, 1 + r() * 2, 1); }                                             // tenunan kain kulit
+    const a = X + 14, l = W - 14, jalur = (y, t, c) => { x.fillStyle = c; x.fillRect(a, Y + y, l, t); }; let warnaT = emas, ty = 0.5, tl = 300;
+    if (gaya === 0) { for (const y of [40, 52, 440, 452]) jalur(y, 4, emas); for (const y of [110, 372]) jalur(y, 9, 'rgba(0,0,0,.28)'); }
+    else if (gaya === 1) { const lb = ['#efe6d2', '#d8c9a4', '#f3efe6'][i % 3]; jalur(96, 262, lb); jalur(104, 3, w); jalur(347, 3, w); warnaT = '#2a2420'; ty = 0.444; tl = 230; jalur(430, 5, emas); }
+    else if (gaya === 2) { jalur(0, 120, ['#b8502f', '#2f6d7a', '#c79a3c', '#4d6b3e'][i % 4]); jalur(120, 4, cerah ? '#2a2420' : '#f2eadb'); warnaT = cerah ? '#26221e' : '#f4eee2'; ty = 0.6; tl = 310; }
+    else if (gaya === 3) { for (const y of [70, 160, 340, 430]) { jalur(y - 5, 10, 'rgba(0,0,0,.2)'); jalur(y - 2, 3, emas); } ty = 0.49; tl = 160; }
+    else { warnaT = cerah ? '#26221e' : '#f4eee2'; ty = 0.45; tl = 320; jalur(462, 22, ['#c9522e', '#dcb24a', '#4f8a8b'][i % 3]); }
+    x.save(); x.translate(a + l / 2, Y + H * ty); x.rotate(PI / 2); x.fillStyle = warnaT; x.textAlign = 'center'; x.textBaseline = 'middle'; let z = 58; do { x.font = `${gaya % 2 ? 600 : 700} ${z}px ${gaya < 2 || gaya === 3 ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", Roboto, sans-serif'}`; z -= 2; } while (x.measureText(j).width > tl && z > 16); x.fillText(j, 0, 3); x.restore();
+    x.fillStyle = emas; if (gaya !== 4) { x.beginPath(); x.arc(a + l / 2, Y + 480, 11, 0, 7); x.fill(); } const g = x.createLinearGradient(X + 14, 0, X + W, 0); for (const [p, q] of [[0, 0.42], [0.12, 0.06], [0.5, 0], [0.88, 0.06], [1, 0.42]]) g.addColorStop(p, `rgba(0,0,0,${q})`); x.fillStyle = g; x.fillRect(X + 14, Y, W - 14, H); x.restore();
+  });
+  const pt = peta(kanvas(N * W, 2 * H, lukis)); pt.wrapS = pt.wrapT = T.ClampToEdgeWrapping;
+  // Kulit: papan kiri dan kanan serta tulang membulat pada +z. x: tebal, y: tinggi, z: dalam (unit 1)
+  const uvRata = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.05, 0.2 + u.getY(i) * 0.6); return g; }, papan = [-1, 1].map((e) => uvRata(new T.BoxGeometry(0.085, 1, 0.965).translate(e * 0.4575, 0, -0.0175))), n = 12, v = [], uv = [], id = [];
+  const lengkung = (a, R, d) => [Math.sin(a) * R, 0.455 + (Math.cos(a) - Math.cos(1.25)) * d]; for (const [R, d, kira] of [[0.5 / Math.sin(1.25), 0.055, 1], [0.42 / Math.sin(1.25), 0.05, -1]]) { const m = v.length / 3; for (let i = 0; i <= n; i++) { const a = -1.25 + 2.5 * i / n, [X, Z] = lengkung(a, R, d); for (const y of [-0.5, 0.5]) { v.push(X, y, Z - (kira < 0 ? 0.012 : 0)); uv.push(kira > 0 ? 0.11 + 0.89 * i / n : 0.05, y + 0.5); } } for (let i = 0; i < n; i++) { const a = m + i * 2; if (kira > 0) id.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else id.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const m = (n + 1) * 2; for (let i = 0; i < n; i++) for (const e of [0, 1]) { const a = i * 2 + e, b = m + i * 2 + e; if (e) id.push(a, a + 2, b, b, a + 2, b + 2); else id.push(a, b, a + 2, b, b + 2, a + 2); } const tl = new T.BufferGeometry(); tl.setAttribute('position', new T.Float32BufferAttribute(v, 3)); tl.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); tl.setIndex(id); tl.computeVertexNormals();
+  const kulit = mergeGeometries([...papan, tl].map((g) => { const q = g.toNonIndexed(); q.clearGroups(); return q; })), kertas = new T.BoxGeometry(0.83, 0.965, 0.9).translate(0, 0, -0.018);
+  const pk = peta(kanvas(64, 64, (x) => { x.fillStyle = '#ece2cb'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i++) { x.fillStyle = `rgba(96,74,44,${0.05 + r() * 0.26})`; x.fillRect(i, 0, 1, 64); } }));
+  const bk = bahan({ map: pt, roughness: 0.62 }), bp = bahan({ map: pk, roughness: 0.95 }); bk.onBeforeCompile = (x) => { x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aC;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vMapUv*vec2(.0625,.5)+aC;'); }; bk.customProgramCacheKey = () => 'buku';
+  return setBuku = { kulit, kertas, bk, bp, N };
+}
+/** Jejaring buku. L: [{ p, s: [tebal, tinggi, dalam], r: [x, y, z], d: nombor reka bentuk }]. */
+export function jejaringBuku(L) {
+  const S = sediaBuku(), g = new T.Group(), kt = S.kulit.clone(), c = new Float32Array(L.length * 2); L.forEach((b, i) => { const d = b.d % JUDUL.length; c[i * 2] = (d % S.N) / S.N; c[i * 2 + 1] = 0.5 - Math.floor(d / S.N) * 0.5; }); kt.setAttribute('aC', new T.InstancedBufferAttribute(c, 2));
+  g.add(banyak(kt, S.bk, L), banyak(S.kertas, S.bp, L)); return g;
+}
+/** Timbunan buku berbaring; tapak pada y = 0, tulang menghadap +z. */
+export function timbunBuku(n, benih, { x = 0, y = 0, z = 0, saiz = 1 } = {}) {
+  const r = rawak(benih), L = []; let Y = y; for (let i = 0; i < n; i++) { const tb = (0.024 + r() * 0.018) * saiz, tg = (0.27 - i * 0.012 + r() * 0.015) * saiz, dl = (0.2 - i * 0.006 + r() * 0.012) * saiz; L.push({ p: [x + (r() - 0.5) * 0.012, Y + tb / 2, z + (r() - 0.5) * 0.014], s: [tb, tg, dl], r: [0, (r() - 0.5) * 0.22, PI / 2], d: (r() * 32) | 0 }); Y += tb + 0.0006; } return jejaringBuku(L);
+}
+/** Susun buku pada satu para rak dari x0 ke x1: siri sejilid, buku bersandar, timbunan berbaring dan ruang kosong. Hasil ditambah ke L. */
+export function isiPara(L, r, x0, x1, y, zMuka, tMaks = 0.33) {
+  let u = x0; while (u < x1 - 0.03) {
+    const k = r(); if (k < 0.07) { u += 0.07 + r() * 0.12; continue; }
+    if (k < 0.16 && x1 - u > 0.33) { let Y = y; const n = 3 + (r() * 3 | 0), l = 0.25 + r() * 0.04; for (let i = 0; i < n; i++) { const tb = 0.02 + r() * 0.022, tg = l - i * 0.008; L.push({ p: [u + l / 2 + (r() - 0.5) * 0.01, Y + tb / 2, zMuka - 0.1 - r() * 0.012], s: [tb, tg, 0.185 + r() * 0.01], r: [0, (r() - 0.5) * 0.06, PI / 2], d: (r() * 32) | 0 }); Y += tb + 0.0005; } u += l + 0.022; continue; }
+    const siri = r() < 0.3, n = siri ? 3 + (r() * 4 | 0) : 4 + (r() * 8 | 0), d0 = (r() * 32) | 0, t0 = 0.2 + r() * (tMaks - 0.21), b0 = 0.02 + r() * 0.02, q0 = 0.155 + r() * 0.05; let akhir = null;
+    for (let i = 0; i < n && u < x1 - 0.03; i++) { const tb = siri ? b0 : 0.014 + r() ** 1.6 * 0.038, tg = siri ? t0 : Math.min(tMaks, 0.19 + r() * 0.13), dl = siri ? q0 : 0.14 + r() * 0.065; if (u + tb > x1) { u = x1; break; } akhir = { p: [u + tb / 2, y + tg / 2, zMuka - dl / 2 - (siri ? 0.004 : r() * 0.022)], s: [tb, tg, dl], r: [0, (r() - 0.5) * 0.02, 0], d: siri ? d0 : (r() * 32) | 0 }; L.push(akhir); u += tb + 0.0012; }
+    if (akhir && r() < 0.42 && u < x1 - 0.13) { const tb = 0.018 + r() * 0.016, tg = 0.2 + r() * 0.08, a = 0.16 + r() * 0.12; L.push({ p: [u + Math.sin(a) * tg / 2 + Math.cos(a) * tb / 2, y + Math.cos(a) * tg / 2 + Math.sin(a) * tb / 2, zMuka - 0.095], s: [tb, tg, 0.17], r: [0, 0, a], d: (r() * 32) | 0 }); u += Math.sin(a) * tg + Math.cos(a) * tb + 0.02 + r() * 0.05; }
+  }
+}
+
 // ---------- Taman di luar tingkap ----------
 /** pokok/semak: [[x, z, skala]]; rumputDi: [[x, z, w, d]] petak rumput bilah dekat tingkap. */
-export async function taman(G, { pokok = [], semak = [], rumputDi = [], jejari = 60, y = -0.08, ringan = false }) {
+/** larang: petak lantai semua bilik; tumbuhan yang jatuh di dalamnya dialihkan ke luar supaya tidak pernah kelihatan di dalam bilik. */
+export async function taman(G, { pokok = [], semak = [], rumputDi = [], jejari = 60, y = -0.08, ringan = false, larang = [] }) {
+  const luar = (x, z, tepi) => { for (let u = 0; u < 6; u++) { const k = larang.find((q) => x > q.x1 - tepi && x < q.x2 + tepi && z > q.z1 - tepi && z < q.z2 + tepi); if (!k) return [x, z]; const d = [x - k.x1 + tepi, k.x2 + tepi - x, z - k.z1 + tepi, k.z2 + tepi - z], i = d.indexOf(Math.min(...d)); if (i < 2) x = i ? k.x2 + tepi + 0.05 : k.x1 - tepi - 0.05; else z = i > 2 ? k.z2 + tepi + 0.05 : k.z1 - tepi - 0.05; } return null; };
+  const tapis = (L, t) => L.flatMap(([x, z, q = 1]) => { const p = luar(x, z, t * q); return p ? [[...p, q]] : []; }); pokok = tapis(pokok, 2.7); semak = tapis(semak, 0.75);
   const [dP, dA, kP, kN, rP] = await Promise.all([tekstur('h-daun.webp'), tekstur('h-daun-a.webp', { warna: false }), tekstur('h-kulit.webp'), tekstur('h-kulit-n.webp', { warna: false }), tekstur('a-rumput-tanah.webp', { ulang: [jejari / 1.8, jejari / 1.8] })]), r = rawak(77), D = (go, ti, o = {}) => { const m = bahanDaun({ peta: dP, alfa: dA, goyang: go, tinggi: ti, piawai: true, naik: 0, tembus: 0.9, ...o }); m.envMapIntensity = 1.7; return m; };
   const t = jejaring(new T.CircleGeometry(jejari, 48).rotateX(-PI / 2), bahan({ map: rP, color: '#b9c48c', roughness: 1 }), 0, y, 0); t.castShadow = false; G.add(t);
   const w = () => new T.Color().setHSL(0.22 + r() * 0.05, 0.42, 0.5), add = (geo, l, m) => { if (!l.length) return; const j = semai({ geo }, l, { mat: m }); G.add(j); };
   const A = [pokokHutan({ benih: 3, t: 7.2, r0: 0.17, y0: 2.4, lebar: 2.6, rumpun: 15, kad: 20, saiz: 1.15, sel: 'rimbun', condong: 0.7 }), pokokHutan({ benih: 9, t: 6.2, r0: 0.15, y0: 2.0, lebar: 2.3, rumpun: 14, kad: 20, saiz: 1.05, sel: 'halus', condong: 0.9, warna: [1.08, 1.04, 0.85] })], mk = bahanKulit(kP, kN, { piawai: true, naik: 0, warna: '#d8cbb8' }), md = D(0.12, 7), L = [[], []]; pokok.forEach(([x, z, s = 1], i) => L[i % 2].push({ p: [x, y, z], ry: r() * 6.28, s: s * (0.9 + r() * 0.25), w: w() })); A.forEach((g, i) => { add(g.batang, L[i], mk); add(g.daun, L[i], md); });
-  add(renek({ benih: 1, R: 0.6 }).daun, semak.map(([x, z, s = 1]) => ({ p: [x, y, z], ry: r() * 6, s: s * (0.8 + r() * 0.45), w: w() })), D(0.04, 1.2)); const l = []; for (const [x, z, a, b] of rumputDi) for (let i = 0, n = Math.round(a * b * (ringan ? 9 : 18)); i < n; i++) l.push({ p: [x + (r() - 0.5) * a, y, z + (r() - 0.5) * b], ry: r() * 6.28, s: 0.55 + r() * 0.6, w: new T.Color().setHSL(0.2 + r() * 0.07, 0.35, 0.62) }); const mr = bahanDaun({ goyang: 0.05, tinggi: 0.42, warna: '#5d7836', piawai: true, naik: 0, tembus: 0.6 }); mr.envMapIntensity = 1.2; add(rumput({ benih: 1 }).daun, l, mr);
+  add(renek({ benih: 1, R: 0.6 }).daun, semak.map(([x, z, s = 1]) => ({ p: [x, y, z], ry: r() * 6, s: s * (0.8 + r() * 0.45), w: w() })), D(0.04, 1.2)); const l = []; for (const [x, z, a, b] of rumputDi) for (let i = 0, n = Math.round(a * b * (ringan ? 9 : 18)); i < n; i++) { const X = x + (r() - 0.5) * a, Z = z + (r() - 0.5) * b; if (larang.some((q) => X > q.x1 - 0.3 && X < q.x2 + 0.3 && Z > q.z1 - 0.3 && Z < q.z2 + 0.3)) continue; l.push({ p: [X, y, Z], ry: r() * 6.28, s: 0.55 + r() * 0.6, w: new T.Color().setHSL(0.2 + r() * 0.07, 0.35, 0.62) }); } const mr = bahanDaun({ goyang: 0.05, tinggi: 0.42, warna: '#5d7836', piawai: true, naik: 0, tembus: 0.6 }); mr.envMapIntensity = 1.2; add(rumput({ benih: 1 }).daun, l, mr);
 }
 export { masa as masaTaman } from '/virtual-school/baharu/src/alam.js';

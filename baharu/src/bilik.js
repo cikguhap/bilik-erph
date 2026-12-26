@@ -10,7 +10,7 @@ import { LAJU_JALAN, LAJU_LARI, KEPALA, PAKAIAN } from '/virtual-school/baharu/s
 import { TARI, LUCU, sahTari } from '/virtual-school/baharu/src/tari.js';
 import { wataktersimpan, kongsiWatak, pemilihWatak } from '/virtual-school/baharu/src/watak.js';
 import { buatRakan } from '/virtual-school/baharu/src/rakan.js';
-import { CERAH, TINGGI, BIDANG, BILIK, SUBJEK, KETUA, keDunia, bilikDi, boleh } from './susun.js';
+import { CERAH, TINGGI, BIDANG, BILIK, SUBJEK, KETUA, keDunia, bilikDi, boleh, laluanKe } from './susun.js';
 import { HURUF, bahan, kotak, silinder, kump, satah, tambah, bahanBiasa, kanvas, cahayaBulat } from './alat3d.js';
 import { orang, sedangMuat } from './orang.js';
 import { bina } from './dunia.js';
@@ -239,20 +239,9 @@ function henti(i = false) {
   let t = laluan.selesai;
   laluan.titik = [], laluan.selesai = null, penanda.visible = false, t && t(i);
 }
-function laluanLurus(i, t) {
-  let e = Math.ceil(Math.hypot(t.x - i.x, t.z - i.z) / 0.2);
-  for (let n = 1; n < e; n++) if (!boleh(i.x + (t.x - i.x) * n / e, i.z + (t.z - i.z) * n / e)) return false;
-  return true;
-}
-function cariLaluan(i, t) {
-  let e = pemain.g.position, n = bilikDi(e.x, e.z), s = bilikDi(i, t), r = [];
-  n !== s && (n !== "tamu" && r.push(BILIK[n].dalam, BILIK[n].luar), s !== "tamu" && r.push(BILIK[s].luar, BILIK[s].dalam)), r.push({ x: i, z: t });
-  let a = [], o = { x: e.x, z: e.z };
-  for (let l of r) bilikDi(o.x, o.z) === "tamu" && bilikDi(l.x, l.z) === "tamu" && !laluanLurus(o, l) && laluanLurus(o, TENGAH) && laluanLurus(TENGAH, l) && a.push(TENGAH), a.push(l), o = l;
-  return a;
-}
+function cariLaluan(x, z) { return laluanKe(pemain.g.position, { x, z }); }
 function jalanKe(i, { hadap: t = null, auto: e = true } = {}) {
-  henti(false), bangun(), laluan.titik = i.map((r) => ({ x: r.x, z: r.z, bebas: !!r.bebas })), laluan.hadap = t, laluan.auto = e, laluan.sekat = 0;
+  henti(false), bangun(), laluan.titik = i.map((r) => ({ x: r.x, z: r.z, bebas: !!r.bebas })), laluan.hadap = t, laluan.auto = e, laluan.sekat = laluan.ulang = 0;
   let n = 0, s = pemain.g.position;
   for (let r of laluan.titik) n += Math.hypot(r.x - s.x, r.z - s.z), s = r;
   return laluan.laju = LAJU_JALAN, arah.hadap = null, new Promise((r) => {
@@ -775,7 +764,7 @@ function kemasSentuhan(dt) {
   // Melangkah sedikit ke depan supaya siku kekal bengkok semasa menyentuh, kemudian undur semula (kekal di luar halangan selepas selesai).
   S.asal ??= pemain.g.position.clone(); S.langkah ??= Math.max(0, Math.min(0.26, v(0, 0, 1).dot(S.asal.clone().sub(S.p)) - 0.42));
   pemain.g.position.copy(S.asal).add(v(0, 0, -S.langkah * w));
-  pemain.capai({ w, condong: 0, Right: { w: 1, lurus, ikut: 0.3, p: S.p.clone().add(v(0.015, 0.03, 0.08 - dalam)), f: v(-0.08, 0.72, -0.69), t: v(-0.25, -0.66, -0.71), j: 0.15, tunjuk: 1 } });
+  pemain.capai({ w, condong: 0, Right: { w: 1, lurus, neutral: 1, p: S.p, pj: S.p.clone().add(v(0, 0, 0.066 - dalam)), f: v(0, 0.5, -0.86), t: v(-0.15, -0.62, -0.78), j: 0.15, tunjuk: 1 } });
   if (t > 0.99 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
   if (t > 1.3 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
   if (t >= 1.8) { sentuhan = null; pemain.g.position.copy(S.asal); pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
@@ -935,7 +924,7 @@ function gerakPemain(i, t) {
     henti(false), arah.hadap = null, l = true, c = 3.3;
     for (let S of dunia.pintu) {
       let w = Math.sin(S.ry), T = Math.cos(S.ry), g = Math.cos(S.ry), b = -Math.sin(S.ry), D = e.x - S.x, P = e.z - S.z, U = D * w + P * T, N = D * g + P * b;
-      if (U > 0 && U < 2.2 && Math.abs(N) < 1.3 && _ * w + x * T < -0.3 * p) {
+      if (Math.abs(U) < 2.2 && Math.abs(N) < 1.5 && (_ * w + x * T) * (U < 0 ? -1 : 1) < -0.3 * p) {
         let z = N * Math.min(1, i * 5);
         boleh(e.x - g * z, e.z - b * z) && (e.x -= g * z, e.z -= b * z);
       }
@@ -951,7 +940,7 @@ function gerakPemain(i, t) {
       }
     } else {
       let p = Math.min(x, laluan.laju * gandaLaju() * i), f = e.x + m / x * p, v = e.z + _ / x * p;
-      d.bebas || boleh(f, v) ? (e.x = f, e.z = v) : boleh(f, e.z) ? e.x = f : boleh(e.x, v) && (e.z = v), arah.yaw += beza(arah.yaw, Math.atan2(m, _)) * Math.min(1, i * 10), l = true, laluan.auto && (c = 4), Math.hypot(e.x - n, e.z - s) < 1e-4 ? ++laluan.sekat > 12 && henti(false) : laluan.sekat = 0;
+      d.bebas || boleh(f, v) ? (e.x = f, e.z = v) : boleh(f, e.z) ? e.x = f : boleh(e.x, v) && (e.z = v), arah.yaw += beza(arah.yaw, Math.atan2(m, _)) * Math.min(1, i * 10), l = true, laluan.auto && (c = 4), Math.hypot(e.x - n, e.z - s) < 1e-4 ? ++laluan.sekat > 8 && (laluan.ulang = (laluan.ulang || 0) + 1, laluan.ulang < 4 && !d.bebas ? (laluan.sekat = 0, laluan.titik = [...cariLaluan(laluan.titik[laluan.titik.length - 1].x, laluan.titik[laluan.titik.length - 1].z)]) : henti(false)) : laluan.sekat = 0;
     }
   } else if (arah.hadap != null) {
     arah.yaw += beza(arah.yaw, arah.hadap) * Math.min(1, i * 6);
@@ -1033,7 +1022,7 @@ function bingkai(i) {
     l < a && (a = l, r = o);
   }
   window.__hz && el("fail").hidden && performance.now() - window.__hzT > 1500 && (window.__hz = null);
-  for (let o of dunia.hologram) o.terang += ((o === r ? 1 : 0) - o.terang) * Math.min(1, t * 5), o.tekan = Math.max(0, o.tekan - t * 3), o.zk += ((window.__hz === o ? 1 : 0) - o.zk) * Math.min(1, t * 4), o.kump.scale.setScalar(1 + o.zk * 0.3), o.kump.position.z = o.asasZ + o.zk * 0.45, o.kump.position.y = o.asasY + Math.sin(e * 1.6 + o.i) * 0.025 + o.zk * 0.12, o.panel.scale.setScalar(1 + o.terang * 0.06 + Math.sin(o.tekan * Math.PI) * 0.1), o.panel.material.opacity = 0.86 + 0.05 * Math.sin(e * 4 + o.i * 1.7) + o.terang * 0.08, o.halo.material.opacity = 0.28 + o.terang * 0.45 + o.tekan * 0.3;
+  for (let o of dunia.hologram) o.terang += ((o === r ? 1 : 0) - o.terang) * Math.min(1, t * 5), o.tekan = Math.max(0, o.tekan - t * 3), o.zk += ((window.__hz === o ? 1 : 0) - o.zk) * Math.min(1, t * 4), o.kump.scale.setScalar(1 + o.zk * 0.3), o.kump.position.z = o.asasZ + o.zk * 0.45, o.kump.position.y = o.asasY + Math.sin(e * 1.6 + o.i) * 0.025 + o.zk * 0.12, o.panel.scale.setScalar(1 + o.terang * 0.06 + Math.sin(o.tekan * Math.PI) * 0.1), o.panel.material.opacity = 0.94 + o.terang * 0.06, o.halo.material.opacity = 0.16 + o.terang * 0.3 + o.tekan * 0.3;
   penanda.visible && penanda.scale.setScalar(1 + Math.sin(e * 6) * 0.08), kemasKetua(t, e), gerakKamera(t, e), KesanBingkai(t, e), bergerak() && rakan.kemas(t, e);
   for (const f of dunia.gerak) f(e);
   dunia.kelihatan();
@@ -1091,7 +1080,7 @@ let TENGAH, dunia, pemain, pelukis, kamera, penanda, sinar, sinarKam, sudahMasuk
   jamPetunjuk = 0;
   jamMaklum = 0;
   sediaButang();
-  window.__bilik = { lukis: () => { if (tahap > 1) komposer.render(0); else pelukis.render(dunia.adegan, kamera); }, pembantu: () => ketua, dunia: () => dunia, kamera: () => kamera, pemain: () => pemain, pelukis: () => pelukis, rakan: () => rakan, tahap: (t) => { if (t != null) { tahap = t; gunaTahap(); } return tahap; } };
+  window.__bilik = { boleh, letak: (x, z) => { henti(false); pemain.g.position.set(x, 0, z); }, ketik: (x, z) => { jalanKe(cariLaluan(x, z), { auto: false }); }, pandu: (y) => { kam.yaw = y; }, pergi: (a, b) => { keBilik(b); }, lukis: () => { if (tahap > 1) komposer.render(0); else pelukis.render(dunia.adegan, kamera); }, pembantu: () => ketua, dunia: () => dunia, kamera: () => kamera, pemain: () => pemain, pelukis: () => pelukis, rakan: () => rakan, tahap: (t) => { if (t != null) { tahap = t; gunaTahap(); } return tahap; } };
   window.__erph = { tekan: (di, l) => keHologram(di, l), sentuh: () => sentuhan?.t ?? null, keluarJalan: () => keluarBilik(), kawasan: () => kawasan.id, mod: () => mod, pos: () => pemain ? { x: pemain.g.position.x, z: pemain.g.position.z } : null, berjalan: () => laluan.titik.length > 0, aksi: () => pemain?.aksiKini() ?? null, lari: () => lari, diSofa: () => !!tempatDuduk, mulaAksi: (i) => aksi(i), bual: () => bual ? bual.d.id : null, bualDengan: (i) => dekatiKetua(ketua.find((t) => t.d.id === i)), guru: () => ketua.map((i) => {
     if (!i.w) return { id: i.d.id };
     let t = i.w.g.position.clone().setY(1.1).project(kamera);

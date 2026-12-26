@@ -4,8 +4,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, papan, pantulan, rawak, rata, matahari } from '/virtual-school/baharu/src/alat.js';
 import { pokokPasu } from '/virtual-school/baharu/src/pasu.js';
-import { unitHolo, skrinHolo, objekHolo, pancaran, projektor, tompok, debu, jam } from './holo.js';
-import { parket, tepiDinding, silingHalus, kain as kainTenun, taman, masaTaman, cerahDaun } from './rupa.js';
+import { unitHolo, skrinHolo, apungHolo, dindingKaca, jam } from './holo.js';
+import { parket, tepiDinding, silingHalus, kain as kainTenun, taman, masaTaman, cerahDaun, jejaringBuku, timbunBuku, isiPara } from './rupa.js';
 import { TINGGI as H, LEBAR_PINTU as LP, TINGGI_PINTU as TP, LORONG, SOFA, BIDANG, BILIK, SUBJEK, KETUA, keDunia, kotakDunia } from './susun.js';
 import { ikonLukis } from './ikon.js';
 
@@ -125,13 +125,13 @@ export async function bina(s) {
 
   // ---------- Perabot ----------
   function rakBuku(g, x, z, ry, l, b, kayuRak = oakPanel, t = 2.2) {
-    const q = kump(g, x, z, ry), dalam = 0.34, r = rawak(b * 97), rak = [0.08, 0.5, 0.92, 1.34, 1.76].filter((y) => y < t - 0.3), buku = [], w = ['#2f3e52', '#7a2e2a', '#c9b48c', '#3f5a48', '#8a6a3a', '#d8d2c4', '#4b4a5e', '#a4532f', '#28323a', '#6d7f86'];
+    const q = kump(g, x, z, ry), dalam = 0.34, r = rawak(b * 97), rak = [0.08, 0.5, 0.92, 1.34, 1.76].filter((y) => y < t - 0.3), buku = [];
     q.add(kotak(0.03, t, dalam, kayuRak, -l / 2, t / 2, 0), kotak(0.03, t, dalam, kayuRak, l / 2, t / 2, 0), kotak(l, 0.03, dalam, kayuRak, 0, t, 0), kotak(l, 0.08, dalam, M.gelap, 0, 0.04, 0), kotak(l, t, 0.012, kayuRak, 0, t / 2, -dalam / 2 + 0.006));
     for (const y of rak) {
       q.add(kotak(l - 0.03, 0.026, dalam - 0.02, kayuRak, 0, y, 0), kotak(l - 0.05, 0.008, 0.012, M.cove, 0, y + 0.395, dalam / 2 - 0.05, false));
-      for (let u = -l / 2 + 0.05; u < l / 2 - 0.07;) { if (r() < 0.1) { u += 0.1 + r() * 0.16; continue; } const tb = 0.022 + r() * 0.03, tg = 0.2 + r() * 0.12, dl = 0.17 + r() * 0.07, cd = r() < 0.07 ? 0.14 : 0; buku.push({ p: [u + tb / 2, y + 0.013 + tg / 2, dalam / 2 - 0.05 - dl / 2], r: [0, 0, cd], s: [tb, tg, dl], w: w[(r() * w.length) | 0] }); u += tb + 0.002 + cd * 0.2; }
+      isiPara(buku, r, -l / 2 + 0.03, l / 2 - 0.03, y + 0.013, dalam / 2 - 0.03);
     }
-    q.add(banyak(new T.BoxGeometry(1, 1, 1), bahan({ roughness: 0.78 }), buku)); bayang(g, x, z, l + 0.5, 0.9, ry); return q;
+    q.add(jejaringBuku(buku)); bayang(g, x, z, l + 0.5, 0.9, ry); return q;
   }
   function kerusiPejabat(g, x, z, ry, kain) {
     const q = kump(g, x, z, ry); q.add(bulat(0.48, 0.07, 0.46, kain, 0, 0.383, 0.02, 0.035)); const s_ = bulat(0.46, 0.56, 0.055, kain, 0, 0.75, -0.225, 0.027); s_.rotation.x = -0.09; q.add(s_, silinder(0.025, 0.025, 0.3, M.keluli, 0, 0.21, 0, 14), kotak(0.05, 0.3, 0.03, M.gelap, 0, 0.49, -0.235));
@@ -154,10 +154,8 @@ export async function bina(s) {
   function radas(g, x, y, z, r, t, w) {      // silinder kaca berisi cecair
     g.add(jejaring(new T.LatheGeometry([[0, 0], [r, 0], [r, t], [r * 1.07, t], [r * 1.02, t * 0.985], [r * 0.94, t * 0.97], [r * 0.94, 0.008], [0, 0.008]].map((p) => new T.Vector2(...p)), 28), bahan({ color: '#e8f4f8', roughness: 0.04, transparent: true, opacity: 0.3, depthWrite: false }), x, y, z, false), silinder(r * 0.92, r * 0.92, t * 0.55, bahan({ color: w, roughness: 0.12, transparent: true, opacity: 0.82 }), x, y + t * 0.29, z)); }
 
-  /** Hologram besar dari projektor siling; berada di atas kepala supaya laluan kekal bebas. */
-  function hologramSiling(g, x, z, objek, neon) {
-    const q = kump(g, x, z, 0, 2.36), o = objekHolo(objek, neon, 0.72, { benih: 4, kuat: 1.7 }), pr = pancaran(neon, 0.95, H - 0.1 - 2.36, -0.42, { d: 0.95, mula: 0.09, benih: 4, kuat: 1.8 }), db = debu(neon, 1, 1.1, 1, 60, 5), c = [0.5, 0.58].map((R, i) => { const j = new T.Mesh(new T.TorusGeometry(R, 0.0035, 5, 80, PI * (i ? 1.2 : 1.7)).rotateX(PI / 2), new T.MeshBasicMaterial({ color: new T.Color(neon).multiplyScalar(1.3), transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); j.position.y = -0.34; q.add(j); return j; });
-    q.add(o, pr, db); hologramLain.push(q); const pj = projektor(neon, M.gelap, 0.16); pj.position.set(x, H - 0.012, z); pj.rotation.x = PI; g.add(pj); const tp = tompok(neon, 2.2, 2.2, 0.16); tp.position.set(x, 0.022, z); g.add(tp); gerak.push((e) => { if (!g.visible) return; o.rotation.y = e * 0.4; o.position.y = Math.sin(e * 0.9) * 0.02; c[0].rotation.y = e * 0.5; c[1].rotation.y = -e * 0.35; });
+  /** Hologram besar terapung bebas di atas kepala; tiada projektor supaya siling kekal kemas. */
+  function hologramSiling(g, x, z, objek, neon) { const q = apungHolo(objek, neon, 0.56, { zarah: 40 }); q.position.set(x, 2.84, z); g.add(q); hologramLain.push(q); gerak.push((e) => { if (g.visible) q.userData.kemas(e); });
   }
 
   // ---------- Dewan ----------
@@ -178,14 +176,14 @@ export async function bina(s) {
     for (const e of [-1, 1]) { const kc = kotak(4.9, H - 0.3, 0.03, M.kaca, e * 3.55, H / 2, 5.05, false); g.add(kc, kotak(4.9, 0.14, 0.16, M.gelap, e * 3.55, 0.07, 5.05)); for (const x of [1.05, 2.3, 3.55, 4.8, 6.05]) g.add(kotak(0.07, H, 0.14, M.gelap, e * x, H / 2, 5.05)); }
     g.add(kotak(12.3, 0.3, 0.2, M.gelap, 0, H - 0.15, 5.05), kotak(2.0, 0.014, 0.03, cahaya('#7fe0a8', 1.5), 0, 2.63, 4.94, false), kotak(2.1, 0.08, 0.14, M.gelap, 0, 2.68, 5.05));
     fasad = kotak(12.4, H, 0.05, M.kaca, 0, H / 2, 4.98, false); fasad.visible = false; fasad.updateMatrixWorld(); g.add(fasad);        // penghalang kamera sahaja
-    const kel = papan([['Keluar', 150, 0.36], ['Ke Virtual School', 78, 0.77, 500]], 1.5, 0.38); kel.position.set(0, 2.92, 4.9); kel.rotation.y = PI; g.add(kel, kotak(1.7, 0.44, 0.03, M.gelap, 0, 2.92, 4.925));
+    const kel = papan([['Keluar', 150, 0.36], ['Ke Lobi Utama', 84, 0.77, 500]], 1.5, 0.38); kel.position.set(0, 2.92, 4.9); kel.rotation.y = PI; g.add(kel, kotak(1.7, 0.44, 0.03, M.gelap, 0, 2.92, 4.925));
     // Dinding utara: bilah oak dengan nama bilik bercahaya di belakang
     const bl = []; for (let x = -2.95; x <= 2.96; x += 0.105) bl.push({ p: [x, H / 2, -4.955] }); g.add(kotak(6.1, H, 0.03, M.arang, 0, H / 2, -4.99), banyak(new T.BoxGeometry(0.05, H, 0.06), oakBilah, bl));
     const nm = kump(g, 0, -4.86, 0, 2.28); nm.add(bulat(3.5, 0.98, 0.05, M.gelap, 0, 0, 0, 0.02)); const tn = papan([['Bilik e-RPH', 190, 0.37], ['SMK Bugaya II, Semporna', 84, 0.78, 500]], 3.3, 0.92); tn.position.z = 0.03; nm.add(tn, kotak(3.56, 1.04, 0.012, M.cove, 0, 0, -0.03, false));
     // Almari pameran rendah
     const al = kump(g, 0, -4.68); al.add(bulat(2.5, 0.05, 0.42, oakPanel, 0, 0.8, 0, 0.012), kotak(2.44, 0.6, 0.38, M.putih, 0, 0.47, 0), kotak(2.36, 0.14, 0.32, M.gelap, 0, 0.09, 0)); for (const x of [-0.61, 0, 0.61]) al.add(kotak(0.006, 0.58, 0.004, M.gelap, x, 0.47, 0.192, false));
     al.add(silinder(0.07, 0.045, 0.16, M.loyang, 0.02, 0.905, 0), silinder(0.018, 0.018, 0.08, M.loyang, 0.02, 1.02, 0), jejaring(new T.LatheGeometry([[0, 0], [0.05, 0.01], [0.1, 0.1], [0.115, 0.18], [0.105, 0.18], [0.09, 0.1], [0, 0.03]].map((p) => new T.Vector2(...p)), 32), M.loyang, 0.02, 1.05, 0)); const r = rawak(4);
-    for (let i = 0; i < 5; i++) { const k = bulat(0.3 - i * 0.012, 0.035, 0.21, bahan({ color: ['#31465c', '#8a3b2a', '#d9d0bd', '#41594a', '#6a5a7a'][i], roughness: 0.7 }), 0.8, 0.843 + i * 0.036, 0, 0.004); k.rotation.y = (r() - 0.5) * 0.3; al.add(k); }
+    al.add(timbunBuku(5, 14, { x: 0.8, y: 0.825 }));
     al.add(jejaring(new T.LatheGeometry([[0, 0], [0.07, 0], [0.1, 0.08], [0.09, 0.2], [0.045, 0.28], [0.055, 0.33], [0.045, 0.33], [0.035, 0.28], [0, 0.03]].map((p) => new T.Vector2(...p)), 36), bahan({ color: '#3b5563', roughness: 0.25 }), -0.85, 0.825, 0)); bayang(g, 0, -4.6, 3.2, 1);
     // Permaidani dan sofa
     const kr = kanvas(1024, 700, (x, w, h) => { x.fillStyle = '#6d7a7c'; x.fillRect(0, 0, w, h); const q = rawak(3); for (let i = 0; i < 42000; i++) { x.fillStyle = `rgba(${q() < 0.5 ? '255,255,255' : '20,28,32'},${q() * 0.09})`; x.fillRect(q() * w, q() * h, 3, 1.5); } x.strokeStyle = '#d6cdbb'; x.lineWidth = 9; x.strokeRect(34, 34, w - 68, h - 68); x.lineWidth = 3; x.strokeRect(54, 54, w - 108, h - 108); });
@@ -199,7 +197,7 @@ export async function bina(s) {
     pasu(g, -5.45, -4.45, 1.05, 11); pasu(g, 5.45, -4.45, 1.05, 23); pasu(g, -5.4, 4.4, 1.15, 5, '#3d4348'); pasu(g, 5.4, 4.4, 1.15, 17, '#3d4348');
     // Taman di luar kaca
     luarG.add(rata(jejaring(new T.PlaneGeometry(14, 9), bahan({ map: terCerah, color: '#d6d2ca', roughness: 0.8 }), 0, -0.03, 9.6))); const sm = [], n = 26; for (let i = 0; i < 12; i++) sm.push([-8.3 - (i % 2) * 0.5, -5 + i * 0.36, 0.95], [8.6 + (i % 2) * 0.5, 1.9 + i * 0.36, 0.95]); for (const e of [-1, 1]) for (let i = 0; i < 9; i++) sm.push([e * (7.8 + (i % 2) * 0.3), 5.8 + i * 0.95, 1.1]); for (let i = 0; i < 20; i++) sm.push([-11 + i * 1.15, 15.6 + (i % 3) * 0.4, 1.35]);
-    await taman(luarG, { pokok: [[-10.8, -3.4, 0.8], [-10.4, 1.2, 0.9], [11.6, 4.8, 0.85], [-9.8, 9.5], [9.9, 10.5], [-5.2, 17.6, 1.15], [1.2, 19.5, 1.2], [6.4, 17.8, 1.1], [-12, 14.5, 1.1], [13.2, 15.2, 1.15], [-1.8, 24, 1.3], [8, 25, 1.35], [-9, 23, 1.3]], semak: sm, rumputDi: [[-7.4, -3.1, 1.6, 3.6], [7.4, 3.5, 1.8, 3.2], [-8.6, 9.6, 2.4, 8], [8.6, 9.6, 2.4, 8]], ringan: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) }); s.add(luarG);
+    await taman(luarG, { pokok: [[-10.8, -3.4, 0.8], [-10.4, 1.2, 0.9], [11.6, 4.8, 0.85], [-9.8, 9.5], [9.9, 10.5], [-5.2, 17.6, 1.15], [1.2, 19.5, 1.2], [6.4, 17.8, 1.1], [-12, 14.5, 1.1], [13.2, 15.2, 1.15], [-1.8, 24, 1.3], [8, 25, 1.35], [-9, 23, 1.3]], larang: Object.values(BILIK).map((b) => b.lantaiD), semak: sm, rumputDi: [[-7.4, -3.1, 1.6, 3.6], [7.4, 3.5, 1.8, 3.2], [-8.6, 9.6, 2.4, 8], [8.6, 9.6, 2.4, 8]], ringan: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) }); s.add(luarG);
     hologramSiling(g, 0, -0.6, 'book', '#8fd0ff');
     for (const d of BIDANG) pintu.push({ ...pintuGelangsar(g, d), di: 'tamu', ke: d.id });
   }
@@ -260,20 +258,18 @@ export async function bina(s) {
     const b = BILIK[d.id], g = G[d.id], rp = RUPA[d.id], neon = NEON[d.id], aksen = bahan({ color: rp.aksen, roughness: 0.92 }), w2 = b.w / 2, d2 = b.d / 2, zp = d2 - 1.8;
     lantaiBilik(b, rp.lantai); tembok(d.id, 'x', -w2 - 0.2, w2 + 0.2, -d2 - 0.1, [], M.cat, 1); tembok(d.id, 'x', -w2 - 0.2, w2 + 0.2, d2 + 0.1, [], M.arang, -1); tembok(d.id, 'z', -d2, d2, -w2 - 0.1, [zp], M.cat, 1); tembok(d.id, 'z', -d2, d2, w2 + 0.1, [], aksen, -1);
     silingBilik(b, [-b.w / 4, b.w / 4], [-1.5, 0.6], 1.7);
-    // Dinding media hologram: panel gelap berjalur, setiap subjek pada kaca terapung
-    const L = SUBJEK[d.id], n = L.length <= 2 ? L.length : L.length <= 6 ? 3 : 4, lb = Math.min(n, L.length) * 1.5 + 0.35, zs = -d2 + 0.35, jl = []; for (let x = -lb / 2 + 0.04; x < lb / 2; x += 0.08) jl.push({ p: [x, 1.45, -d2 + 0.045] });
-    g.add(kotak(lb, 2.9, 0.03, M.gelap, 0, 1.45, -d2 + 0.016), banyak(new T.BoxGeometry(0.045, 2.88, 0.03), M.arang, jl), kotak(lb + 0.1, 0.09, 0.36, M.gelap, 0, 0.045, -d2 + 0.19), kotak(lb, 0.012, 0.02, cahaya(neon, 2.2), 0, 0.096, -d2 + 0.32, false)); for (const e of [-1, 1]) g.add(kotak(0.02, 2.9, 0.02, cahaya(neon, 1.9), e * (lb / 2 + 0.02), 1.45, -d2 + 0.04, false));
-    if (L.length > n) g.add(kotak(lb, 0.05, 0.3, M.gelap, 0, 2.925, zs - 0.05));
+    // Dinding kaca hologram, setiap subjek pada panel kaca terapung
+    const L = SUBJEK[d.id], n = L.length <= 2 ? L.length : L.length <= 6 ? 3 : 4, lb = Math.min(n, L.length) * 1.5 + 0.35, zs = -d2 + 0.35;
+    const kd = dindingKaca(lb, 2.86, neon, b.id.length); kd.position.set(0, 1.47, -d2 + 0.045); hologramLain.push(kd); g.add(kd, kotak(lb + 0.05, 2.92, 0.036, M.gelap, 0, 1.46, -d2 + 0.02));
     L.forEach((l, i) => {
       const br = Math.floor(i / n), p = Math.min(n, L.length - br * n), y = L.length <= n ? 1.55 : 1.95 - br * 1.02, m = kump(g, (i % n - (p - 1) / 2) * 1.5, zs, 0, y);
-      const atasan = br === 0 && L.length > n, U = unitHolo(m, { nama: l, objek: IKON[l] || 'book', neon, l: 1.36, t: 0.856, y, benih: i + b.id.length, atas: atasan, atasY: 2.84, label: `${b.nama}` }), panel = U.panel; gerak.push((e) => { if (g.visible) U.kemas(e, h); });
-      const pj = projektor(neon, M.gelap, 0.11); pj.position.set(m.position.x, atasan ? 2.9 : 0.09, zs - 0.03); if (atasan) pj.rotation.x = PI; g.add(pj); if (!atasan) { const tp = tompok(neon, 1.7, 1.5, 0.3); tp.position.set(m.position.x, 0.012, zs + 0.45); g.add(tp); }
-      const halo = jejaring(new T.PlaneGeometry(1.9, 1.35), new T.MeshBasicMaterial({ map: haloPeta, color: neon, transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, -0.27, false), kena = jejaring(new T.PlaneGeometry(1.48, 1), new T.MeshBasicMaterial({ visible: false }), 0, 0, 0.02, false);
+      const U = unitHolo(m, { nama: l, objek: IKON[l] || 'book', neon, l: 1.36, t: 0.856, benih: i + b.id.length, label: `${b.nama}` }), panel = U.panel; gerak.push((e) => { if (g.visible) U.kemas(e, h); });
+      const halo = jejaring(new T.PlaneGeometry(1.9, 1.35), new T.MeshBasicMaterial({ map: haloPeta, color: neon, transparent: true, opacity: 0.2, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, -0.2, false), kena = jejaring(new T.PlaneGeometry(1.48, 1), new T.MeshBasicMaterial({ visible: false }), 0, 0, 0.02, false);
       halo.renderOrder = 2; m.add(halo, kena); const u = keDunia(b, m.position.x, zs), h = { kump: m, panel, halo, kena, subjek: l, di: d.id, asasY: y, asasZ: zs, i, terang: 0, tekan: 0, zk: 0, lx: m.position.x, wx: u.x, wz: u.z }; kena.userData.h = h; hologram.push(h);
     });
-    const tj = papan([[b.nama, 170, 0.5]], 2.2, 0.32, { warna: '#2b3036' }); tj.position.set(0, L.length > n ? 3.13 : 3.1, -d2 + (L.length > n ? 0.36 : 0.012)); g.add(tj);
+    const tj = papan([[b.nama, 170, 0.5]], 2.2, 0.32, { warna: '#2b3036' }); tj.position.set(0, 3.1, -d2 + 0.012); g.add(tj);
     // Skrin besar bidang di belakang ketua
-    const ls = b.w - 1.6, ts = 2.1; const sb = skrinBidang(d, neon, ls / ts), sk = skrinHolo(ls, ts, neon, sb, { benih: b.id.length }); sk.position.set(0, 1.72, d2 - 0.16); sk.rotation.y = PI; hologramLain.push(sk); g.add(sk, kotak(ls + 0.08, ts + 0.08, 0.035, M.gelap, 0, 1.72, d2 - 0.022), kotak(ls, 0.012, 0.02, cahaya(neon, 1.9), 0, 0.62, d2 - 0.05, false));
+    const ls = b.w - 1.6, ts = 2.1; const sb = skrinBidang(d, neon, ls / ts), sk = skrinHolo(ls, ts, neon, sb, { benih: b.id.length }); sk.position.set(0, 1.72, d2 - 0.16); sk.rotation.y = PI; hologramLain.push(sk); g.add(sk, kotak(ls + 0.08, ts + 0.08, 0.035, M.gelap, 0, 1.72, d2 - 0.022)); const kb = dindingKaca(ls + 0.08, ts + 0.08, neon, b.id.length + 2); kb.position.set(0, 1.72, d2 - 0.042); kb.rotation.y = PI; hologramLain.push(kb); g.add(kb);
     mejaKetua(d.id, KETUA.find((k) => k.bilik === d.id), bahan({ color: rp.kain, roughness: 0.95 }));
     const S = { id: 'tamu', nama: 'Ruang Tamu', x: -w2, z: zp, ry: PI / 2 }, u = keDunia(b, S.x, S.z); pintu.push({ ...pintuGelangsar(g, S, { keluar: true }), di: d.id, ke: 'tamu', x: u.x, z: u.z, ry: S.ry + b.ry });
     hias[d.id](g, w2, d2);
