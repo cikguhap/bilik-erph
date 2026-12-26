@@ -761,7 +761,7 @@ function kemasAksi() {
     e === "lari" ? (t.textContent = "Lari: " + (lari ? "On" : "Off"), t.setAttribute("aria-pressed", lari ? "true" : "false")) : t.hasAttribute("aria-pressed") && t.setAttribute("aria-pressed", i === e ? "true" : "false");
   }
 }
-// Menekan skrin: telunjuk lurus, jari lain dilipat, siku bengkok; hujung telunjuk menuju ke titik sebenar pada panel, badan condong sedikit, kamera beralih ke sisi.
+// Menekan skrin: telunjuk lurus, jari lain dilipat, siku bengkok; hujung telunjuk menuju ke titik sebenar pada panel, badan dan kepala kekal tegak, kamera beralih ke sisi.
 let sentuhan = null; const mudahT = (k) => k * k * (3 - 2 * k);
 function tekanHologram(i) {
   if (sentuhan) return; henti(false); const h = BILIK[i.di].ry + Math.PI; arah.yaw = h; arah.hadap = null; kekunci.clear();
@@ -773,9 +773,9 @@ function kemasSentuhan(dt) {
   const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), had1 = (u) => Math.min(1, Math.max(0, u)), w = t < 1.2 ? mudahT(had1(t / 0.38)) : 1 - mudahT(had1((t - 1.45) / 0.35)), lurus = t < 1.2 ? mudahT(had1((t - 0.27) / 0.58)) : 1 - mudahT(had1((t - 1.2) / 0.4)), dalam = had1((t - 0.85) / 0.14) * 0.065;
   const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.3, Math.max(i.asasY - 0.36, 1.42)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();      // paras bahu, dalam had panel
   // Melangkah sedikit ke depan supaya siku kekal bengkok semasa menyentuh, kemudian undur semula (kekal di luar halangan selepas selesai).
-  S.asal ??= pemain.g.position.clone(); S.langkah ??= Math.max(0, Math.min(0.16, v(0, 0, 1).dot(S.asal.clone().sub(S.p)) - 0.5));
+  S.asal ??= pemain.g.position.clone(); S.langkah ??= Math.max(0, Math.min(0.26, v(0, 0, 1).dot(S.asal.clone().sub(S.p)) - 0.42));
   pemain.g.position.copy(S.asal).add(v(0, 0, -S.langkah * w));
-  pemain.capai({ w, condong: 0.18 * lurus, pandang: S.p, Right: { w: 1, lurus, ikut: 0.3, p: S.p.clone().add(v(0.015, 0.03, 0.08 - dalam)), f: v(-0.08, 0.72, -0.69), t: v(-0.25, -0.66, -0.71), j: 0.15, tunjuk: 1 } });
+  pemain.capai({ w, condong: 0, Right: { w: 1, lurus, ikut: 0.3, p: S.p.clone().add(v(0.015, 0.03, 0.08 - dalam)), f: v(-0.08, 0.72, -0.69), t: v(-0.25, -0.66, -0.71), j: 0.15, tunjuk: 1 } });
   if (t > 0.99 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
   if (t > 1.3 && S.siap === 1) { S.siap = 2; window.__hz = i; window.__hzT = performance.now(); window.Bunyi && Bunyi.zum(); }
   if (t >= 1.8) { sentuhan = null; pemain.g.position.copy(S.asal); pemain.capai(null); arah.hadap = arah.yaw; if (mod === "main" && sudahMasuk) bilaSubjek(i.subjek, maklumatBilik(i.di)); }
@@ -1091,8 +1091,8 @@ let TENGAH, dunia, pemain, pelukis, kamera, penanda, sinar, sinarKam, sudahMasuk
   jamPetunjuk = 0;
   jamMaklum = 0;
   sediaButang();
-  window.__bilik = { pembantu: () => ketua, dunia: () => dunia, kamera: () => kamera, pemain: () => pemain, pelukis: () => pelukis, rakan: () => rakan, tahap: (t) => { if (t != null) { tahap = t; gunaTahap(); } return tahap; } };
-  window.__erph = { keluarJalan: () => keluarBilik(), kawasan: () => kawasan.id, mod: () => mod, pos: () => pemain ? { x: pemain.g.position.x, z: pemain.g.position.z } : null, berjalan: () => laluan.titik.length > 0, aksi: () => pemain?.aksiKini() ?? null, lari: () => lari, diSofa: () => !!tempatDuduk, mulaAksi: (i) => aksi(i), bual: () => bual ? bual.d.id : null, bualDengan: (i) => dekatiKetua(ketua.find((t) => t.d.id === i)), guru: () => ketua.map((i) => {
+  window.__bilik = { lukis: () => { if (tahap > 1) komposer.render(0); else pelukis.render(dunia.adegan, kamera); }, pembantu: () => ketua, dunia: () => dunia, kamera: () => kamera, pemain: () => pemain, pelukis: () => pelukis, rakan: () => rakan, tahap: (t) => { if (t != null) { tahap = t; gunaTahap(); } return tahap; } };
+  window.__erph = { tekan: (di, l) => keHologram(di, l), sentuh: () => sentuhan?.t ?? null, keluarJalan: () => keluarBilik(), kawasan: () => kawasan.id, mod: () => mod, pos: () => pemain ? { x: pemain.g.position.x, z: pemain.g.position.z } : null, berjalan: () => laluan.titik.length > 0, aksi: () => pemain?.aksiKini() ?? null, lari: () => lari, diSofa: () => !!tempatDuduk, mulaAksi: (i) => aksi(i), bual: () => bual ? bual.d.id : null, bualDengan: (i) => dekatiKetua(ketua.find((t) => t.d.id === i)), guru: () => ketua.map((i) => {
     if (!i.w) return { id: i.d.id };
     let t = i.w.g.position.clone().setY(1.1).project(kamera);
     return { id: i.d.id, bilik: i.d.bilik, keadaan: i.keadaan, aksi: i.w.aksiKini(), x: i.w.g.position.x, z: i.w.g.position.z, yaw: i.yaw, sx: (t.x + 1) / 2 * window.innerWidth, sy: (1 - t.y) / 2 * window.innerHeight };

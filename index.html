@@ -3,7 +3,7 @@
 <head>
 <script src="pengawal.js" data-bilik="erph" data-sorok="#pasangBlok"></script>
 <meta charset="utf-8">
-<meta name="versi" content="2.4.0">
+<meta name="versi" content="2.5.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bilik e-RPH SMK Bugaya II</title>
 <meta name="theme-color" content="#13233d">
@@ -220,35 +220,41 @@
 #tiraiHub.nampak{opacity:1}
 #tiraiHub p{color:#5ef3ff;font:600 18px system-ui,sans-serif;letter-spacing:.04em}
 </style>
-<link rel="stylesheet" href="baharu/gaya.css?v=2.4.0">
+<link rel="stylesheet" href="baharu/gaya.css?v=2.5.0">
 <script type="importmap">
 {
  "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-  "/virtual-school/baharu/src/alat.js": "/virtual-school/baharu/src/alat.js?v=3.6.0",
-  "/virtual-school/baharu/src/atrium.js": "/virtual-school/baharu/src/atrium.js?v=3.6.0",
-  "/virtual-school/baharu/src/avatar.js": "/virtual-school/baharu/src/avatar.js?v=3.6.0",
-  "/virtual-school/baharu/src/ehap-jawab.js": "/virtual-school/baharu/src/ehap-jawab.js?v=3.6.0",
-  "/virtual-school/baharu/src/ehap.js": "/virtual-school/baharu/src/ehap.js?v=3.6.0",
-  "/virtual-school/baharu/src/gambar-watak.js": "/virtual-school/baharu/src/gambar-watak.js?v=3.6.0",
-  "/virtual-school/baharu/src/gaya.js": "/virtual-school/baharu/src/gaya.js?v=3.6.0",
-  "/virtual-school/baharu/src/main.js": "/virtual-school/baharu/src/main.js?v=3.6.0",
-  "/virtual-school/baharu/src/malam.js": "/virtual-school/baharu/src/malam.js?v=3.6.0",
-  "/virtual-school/baharu/src/orbit.js": "/virtual-school/baharu/src/orbit.js?v=3.6.0",
-  "/virtual-school/baharu/src/perabot.js": "/virtual-school/baharu/src/perabot.js?v=3.6.0",
-  "/virtual-school/baharu/src/rakan.js": "/virtual-school/baharu/src/rakan.js?v=3.6.0",
-  "/virtual-school/baharu/src/semporna.js": "/virtual-school/baharu/src/semporna.js?v=3.6.0",
-  "/virtual-school/baharu/src/suasana.js": "/virtual-school/baharu/src/suasana.js?v=3.6.0",
-  "/virtual-school/baharu/src/tari.js": "/virtual-school/baharu/src/tari.js?v=3.6.0",
-  "/virtual-school/baharu/src/terumbu.js": "/virtual-school/baharu/src/terumbu.js?v=3.6.0",
-  "/virtual-school/baharu/src/watak.js": "/virtual-school/baharu/src/watak.js?v=3.6.0",
-  "./baharu/src/alat3d.js": "./baharu/src/alat3d.js?v=2.4.0",
-  "./baharu/src/bilik.js": "./baharu/src/bilik.js?v=2.4.0",
-  "./baharu/src/dunia.js": "./baharu/src/dunia.js?v=2.4.0",
-  "./baharu/src/ikon.js": "./baharu/src/ikon.js?v=2.4.0",
-  "./baharu/src/orang.js": "./baharu/src/orang.js?v=2.4.0",
-  "./baharu/src/susun.js": "./baharu/src/susun.js?v=2.4.0"
+  "/virtual-school/baharu/src/alat.js": "/virtual-school/baharu/src/alat.js?v=3.11.0",
+  "/virtual-school/baharu/src/atrium.js": "/virtual-school/baharu/src/atrium.js?v=3.11.0",
+  "/virtual-school/baharu/src/avatar.js": "/virtual-school/baharu/src/avatar.js?v=3.11.0",
+  "/virtual-school/baharu/src/ehap-jawab.js": "/virtual-school/baharu/src/ehap-jawab.js?v=3.11.0",
+  "/virtual-school/baharu/src/ehap.js": "/virtual-school/baharu/src/ehap.js?v=3.11.0",
+  "/virtual-school/baharu/src/gambar-watak.js": "/virtual-school/baharu/src/gambar-watak.js?v=3.11.0",
+  "/virtual-school/baharu/src/gaya.js": "/virtual-school/baharu/src/gaya.js?v=3.11.0",
+  "/virtual-school/baharu/src/main.js": "/virtual-school/baharu/src/main.js?v=3.11.0",
+  "/virtual-school/baharu/src/malam.js": "/virtual-school/baharu/src/malam.js?v=3.11.0",
+  "/virtual-school/baharu/src/orbit.js": "/virtual-school/baharu/src/orbit.js?v=3.11.0",
+  "/virtual-school/baharu/src/perabot.js": "/virtual-school/baharu/src/perabot.js?v=3.11.0",
+  "/virtual-school/baharu/src/rakan.js": "/virtual-school/baharu/src/rakan.js?v=3.11.0",
+  "/virtual-school/baharu/src/semporna.js": "/virtual-school/baharu/src/semporna.js?v=3.11.0",
+  "/virtual-school/baharu/src/suasana.js": "/virtual-school/baharu/src/suasana.js?v=3.11.0",
+  "/virtual-school/baharu/src/tari.js": "/virtual-school/baharu/src/tari.js?v=3.11.0",
+  "/virtual-school/baharu/src/terumbu.js": "/virtual-school/baharu/src/terumbu.js?v=3.11.0",
+  "/virtual-school/baharu/src/watak.js": "/virtual-school/baharu/src/watak.js?v=3.11.0",
+  "/virtual-school/baharu/src/pasu.js": "/virtual-school/baharu/src/pasu.js?v=3.11.0",
+  "/virtual-school/baharu/src/flora.js": "/virtual-school/baharu/src/flora.js?v=3.11.0",
+  "/virtual-school/baharu/src/alam.js": "/virtual-school/baharu/src/alam.js?v=3.11.0",
+  "/virtual-school/baharu/src/jasad.js": "/virtual-school/baharu/src/jasad.js?v=3.11.0",
+  "./baharu/src/holo.js": "./baharu/src/holo.js?v=2.5.0",
+  "./baharu/src/rupa.js": "./baharu/src/rupa.js?v=2.5.0",
+  "./baharu/src/alat3d.js": "./baharu/src/alat3d.js?v=2.5.0",
+  "./baharu/src/bilik.js": "./baharu/src/bilik.js?v=2.5.0",
+  "./baharu/src/dunia.js": "./baharu/src/dunia.js?v=2.5.0",
+  "./baharu/src/ikon.js": "./baharu/src/ikon.js?v=2.5.0",
+  "./baharu/src/orang.js": "./baharu/src/orang.js?v=2.5.0",
+  "./baharu/src/susun.js": "./baharu/src/susun.js?v=2.5.0"
  }
 }
 </script>
@@ -299,7 +305,7 @@
     <button id="pasang" class="btn penuh pasang" type="button"><span class="ikonP" aria-hidden="true">e-RPH</span>Pasang aplikasi di telefon</button>
     <div id="caraPasang" class="notaP" hidden></div>
   </div>
-  <footer>Untuk kegunaan guru SMK Bugaya II, Semporna sahaja<br>Log masuk sekali: ID dan kata laluan Sekolah Maya untuk semua bilik.<br><span class="versi">Versi 2.4.0</span></footer>
+  <footer>Untuk kegunaan guru SMK Bugaya II, Semporna sahaja<br>Log masuk sekali: ID dan kata laluan Sekolah Maya untuk semua bilik.<br><span class="versi">Versi 2.5.0</span></footer>
 </section>
 
 <section id="tukar" class="kad pergi" hidden aria-labelledby="tukarTajuk">
@@ -316,7 +322,7 @@
     <button class="btn utama penuh" type="submit">Simpan dan teruskan</button>
     <p class="ralat" id="mesejTukar" role="alert"></p>
   </form>
-  <footer>Jangan gunakan ID anda dalam kata laluan. Kata laluan disimpan dalam bentuk tersulit.<br><span class="versi">Versi 2.4.0</span></footer>
+  <footer>Jangan gunakan ID anda dalam kata laluan. Kata laluan disimpan dalam bentuk tersulit.<br><span class="versi">Versi 2.5.0</span></footer>
 </section>
 
 
@@ -711,7 +717,7 @@ addEventListener("resize",function(){if(p._k&&!p.hidden)p._k=letak(p._k[0],p._k[
 <script src="identiti-bilik.js" data-bilik="erph" data-storan="session" data-kunci="erph_token"></script>
 <script src="jam-bilik.js" data-bilik="erph" data-keluar="#keluar2"></script>
 <script src="sembang-sm.js" data-lokasi="erph" data-bar="#bawah"></script>
-<script type="module" src="baharu/src/bilik.js?v=2.4.0"></script>
+<script type="module" src="baharu/src/bilik.js?v=2.5.0"></script>
 <script>
 /* Pintu keluar ke Sekolah Maya: berjalan keluar bukaan hadapan ruang tamu, kemudian buka jam di hub. Sesi kekal (sessionStorage). */
 (function () {
