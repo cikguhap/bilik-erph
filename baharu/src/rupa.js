@@ -51,21 +51,30 @@ let tenun = null; export function kain(warna, kasar = 0.95) { tenun ??= (() => {
 
 // ---------- Buku sebenar: tulang membulat, kulit keras, blok kertas yang masuk ke dalam, tajuk pada tulang ----------
 const JUDUL = ['Matematik', 'Sejarah', 'Kamus Bahasa', 'Sains', 'Geografi', 'Fizik', 'Kimia', 'Biologi', 'Sastera', 'Ensiklopedia', 'Atlas Dunia', 'Kaunseling', 'Disiplin Positif', 'Psikologi', 'Kepimpinan', 'Pedagogi', 'Prakarya', 'Ekonomi', 'Cerpen Pilihan', 'Puisi Moden', 'English Grammar', 'Pendidikan Islam', 'Pendidikan Moral', 'Reka Bentuk', 'Perakaunan', 'Seni Visual', 'Muzik', 'Sukan', 'Astronomi', 'Alam Sekitar', 'Teknologi', 'Komputer'];
-const KULIT_BUKU = ['#27384f', '#6e2a28', '#c9b78f', '#33503f', '#7d5a2c', '#ddd6c6', '#433f5c', '#9a4a2b', '#22292f', '#5c7480', '#8b2f3c', '#1f5560', '#b5863a', '#3d4a2a', '#e6e2d8', '#51343c'];
+const KULIT_BUKU = ['#273448', '#5e2a28', '#b9a67f', '#2f4636', '#6f5330', '#cfc8b8', '#3d3a50', '#83452e', '#22272c', '#526570', '#70303a', '#24494f', '#94733a', '#3d462c', '#d6d2c8', '#47313a'];
 let setBuku = null;
 function sediaBuku() {
   if (setBuku) return setBuku; const N = 16, W = 128, H = 512, r = rawak(2026), gelapTeks = (w) => { const c = new T.Color(w), l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return l > 0.32; };
+  const PENGARANG = ['A. Rahman', 'N. Hashim', 'S. Lim', 'M. Kaur', 'J. Gimbang', 'F. Ismail', 'R. Tan', 'H. Musa'];
   const lukis = (x) => JUDUL.forEach((j, i) => {
-    const X = (i % N) * W, Y = Math.floor(i / N) * H, w = KULIT_BUKU[(i * 7 + (i / N | 0) * 3) % KULIT_BUKU.length], cerah = gelapTeks(w), emas = cerah ? '#5b3a1c' : '#d9b86a', gaya = i % 5; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.fillStyle = w; x.fillRect(X, Y, W, H);
-    for (let k = 0; k < 1500; k++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '10,8,6'},${r() * 0.07})`; x.fillRect(X + r() * W, Y + r() * H, 1 + r() * 2, 1); }                                             // tenunan kain kulit
-    const a = X + 14, l = W - 14, jalur = (y, t, c) => { x.fillStyle = c; x.fillRect(a, Y + y, l, t); }; let warnaT = emas, ty = 0.5, tl = 300;
-    if (gaya === 0) { for (const y of [40, 52, 440, 452]) jalur(y, 4, emas); for (const y of [110, 372]) jalur(y, 9, 'rgba(0,0,0,.28)'); }
-    else if (gaya === 1) { const lb = ['#efe6d2', '#d8c9a4', '#f3efe6'][i % 3]; jalur(96, 262, lb); jalur(104, 3, w); jalur(347, 3, w); warnaT = '#2a2420'; ty = 0.444; tl = 230; jalur(430, 5, emas); }
-    else if (gaya === 2) { jalur(0, 120, ['#b8502f', '#2f6d7a', '#c79a3c', '#4d6b3e'][i % 4]); jalur(120, 4, cerah ? '#2a2420' : '#f2eadb'); warnaT = cerah ? '#26221e' : '#f4eee2'; ty = 0.6; tl = 310; }
-    else if (gaya === 3) { for (const y of [70, 160, 340, 430]) { jalur(y - 5, 10, 'rgba(0,0,0,.2)'); jalur(y - 2, 3, emas); } ty = 0.49; tl = 160; }
-    else { warnaT = cerah ? '#26221e' : '#f4eee2'; ty = 0.45; tl = 320; jalur(462, 22, ['#c9522e', '#dcb24a', '#4f8a8b'][i % 3]); }
-    x.save(); x.translate(a + l / 2, Y + H * ty); x.rotate(PI / 2); x.fillStyle = warnaT; x.textAlign = 'center'; x.textBaseline = 'middle'; let z = 58; do { x.font = `${gaya % 2 ? 600 : 700} ${z}px ${gaya < 2 || gaya === 3 ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", Roboto, sans-serif'}`; z -= 2; } while (x.measureText(j).width > tl && z > 16); x.fillText(j, 0, 3); x.restore();
-    x.fillStyle = emas; if (gaya !== 4) { x.beginPath(); x.arc(a + l / 2, Y + 480, 11, 0, 7); x.fill(); } const g = x.createLinearGradient(X + 14, 0, X + W, 0); for (const [p, q] of [[0, 0.42], [0.12, 0.06], [0.5, 0], [0.88, 0.06], [1, 0.42]]) g.addColorStop(p, `rgba(0,0,0,${q})`); x.fillStyle = g; x.fillRect(X + 14, Y, W - 14, H); x.restore();
+    const X = (i % N) * W, Y = Math.floor(i / N) * H, w = KULIT_BUKU[(i * 7 + (i / N | 0) * 3) % KULIT_BUKU.length], cerah = gelapTeks(w), emas = cerah ? '#4f3418' : '#cfae64', gaya = i % 5, a = X + 14, l = W - 14; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.fillStyle = w; x.fillRect(X, Y, W, H);
+    for (let k = 0; k < W; k += 3) { x.fillStyle = `rgba(255,248,235,${r() * 0.06})`; x.fillRect(X + k, Y, 1, H); }                       // tenunan kain: benang menegak dan melintang
+    for (let k = 0; k < H; k += 3) { x.fillStyle = `rgba(0,0,0,${r() * 0.09})`; x.fillRect(X, Y + k, W, 1); }
+    for (let k = 0; k < 2200; k++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '10,8,6'},${r() * 0.1})`; x.fillRect(X + r() * W, Y + r() * H, 1 + r() * 2, 1 + r()); }
+    const jalur = (y, t, c) => { x.fillStyle = c; x.fillRect(a, Y + y, l, t); };
+    const rabung = (y) => { jalur(y - 9, 6, 'rgba(255,240,220,.2)'); jalur(y - 3, 7, 'rgba(0,0,0,.08)'); jalur(y + 4, 7, 'rgba(0,0,0,.34)'); };     // rabung timbul tulang
+    const foil = (y, t) => { const g = x.createLinearGradient(a, 0, a + l, 0); g.addColorStop(0, '#7d5f27'); g.addColorStop(0.45, cerah ? '#6b4a1c' : '#f3dc9a'); g.addColorStop(1, '#7d5f27'); jalur(y, t, g); };
+    let warnaT = emas, ty = 0.47, tl = 280;
+    if (gaya === 0) { for (const y of [58, 100, 380, 430]) rabung(y); for (const y of [74, 84, 398, 408]) foil(y, 3); ty = 0.47; tl = 250; }
+    else if (gaya === 1) { const lb = ['#e9dfc8', '#d5c59c', '#eee9dc'][i % 3]; jalur(92, 268, lb); jalur(98, 3, w); jalur(351, 3, w); warnaT = '#2a2420'; ty = 0.44; tl = 235; rabung(56); foil(424, 4); }
+    else if (gaya === 2) { jalur(0, 112, ['#8f4630', '#2c5661', '#9c7a35', '#46593a'][i % 4]); jalur(112, 4, cerah ? '#2a2420' : '#e8e0cf'); warnaT = cerah ? '#26221e' : '#ece5d6'; ty = 0.56; tl = 270; }
+    else if (gaya === 3) { for (const y of [66, 152, 352, 432]) { rabung(y); foil(y - 20, 3); } ty = 0.49; tl = 170; }
+    else { warnaT = cerah ? '#26221e' : '#ece5d6'; ty = 0.43; tl = 290; jalur(400, 16, ['#a4462c', '#b8933f', '#3f6e6f'][i % 3]); }
+    x.save(); x.translate(a + l / 2, Y + H * ty); x.rotate(PI / 2); x.fillStyle = warnaT; x.textAlign = 'center'; x.textBaseline = 'middle'; const serif = gaya < 2 || gaya === 3; let z = 54; do { x.font = `${serif ? 600 : 700} ${z}px ${serif ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", Roboto, sans-serif'}`; z -= 2; } while (x.measureText(j).width > tl && z > 16); x.fillText(j, 0, -5); x.globalAlpha = 0.75; x.font = `400 19px Georgia, serif`; x.fillText(PENGARANG[i % 8], 0, 34); x.restore();
+    if (i % 3 === 0) { x.fillStyle = '#e9e6dc'; x.fillRect(a + 14, Y + 446, l - 28, 46); x.fillStyle = '#23262b'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 18px "Segoe UI", sans-serif'; x.fillText(String(100 + (i * 37) % 900), a + l / 2, Y + 460); x.fillText(j.slice(0, 3).toUpperCase(), a + l / 2, Y + 480); }     // label pusat sumber
+    else { x.strokeStyle = warnaT === '#2a2420' ? '#6b4a1c' : emas; x.lineWidth = 3; x.beginPath(); x.arc(a + l / 2, Y + 474, 12, 0, 7); x.moveTo(a + l / 2 - 7, Y + 474); x.lineTo(a + l / 2 + 7, Y + 474); x.stroke(); }
+    for (let k = 0; k < 260; k++) { const atas = r() < 0.5, d = r() ** 3 * 26; x.fillStyle = `rgba(236,222,196,${r() * 0.28})`; x.fillRect(a + r() * l, atas ? Y + d : Y + H - d, 1 + r() * 4, 1 + r() * 2); }      // haus di hujung tulang
+    const g = x.createLinearGradient(a, 0, X + W, 0); for (const [q, o] of [[0, 0.5], [0.1, 0.16], [0.4, 0], [0.55, 0], [0.9, 0.16], [1, 0.5]]) g.addColorStop(q, `rgba(0,0,0,${o})`); x.fillStyle = g; x.fillRect(a, Y, l, H); x.restore();
   });
   const pt = peta(kanvas(N * W, 2 * H, lukis)); pt.wrapS = pt.wrapT = T.ClampToEdgeWrapping;
   // Kulit: papan kiri dan kanan serta tulang membulat pada +z. x: tebal, y: tinggi, z: dalam (unit 1)
@@ -110,3 +119,39 @@ export async function taman(G, { pokok = [], semak = [], rumputDi = [], jejari =
   add(renek({ benih: 1, R: 0.6 }).daun, semak.map(([x, z, s = 1]) => ({ p: [x, y, z], ry: r() * 6, s: s * (0.8 + r() * 0.45), w: w() })), D(0.04, 1.2)); const l = []; for (const [x, z, a, b] of rumputDi) for (let i = 0, n = Math.round(a * b * (ringan ? 9 : 18)); i < n; i++) { const X = x + (r() - 0.5) * a, Z = z + (r() - 0.5) * b; if (larang.some((q) => X > q.x1 - 0.3 && X < q.x2 + 0.3 && Z > q.z1 - 0.3 && Z < q.z2 + 0.3)) continue; l.push({ p: [X, y, Z], ry: r() * 6.28, s: 0.55 + r() * 0.6, w: new T.Color().setHSL(0.2 + r() * 0.07, 0.35, 0.62) }); } const mr = bahanDaun({ goyang: 0.05, tinggi: 0.42, warna: '#5d7836', piawai: true, naik: 0, tembus: 0.6 }); mr.envMapIntensity = 1.2; add(rumput({ benih: 1 }).daun, l, mr);
 }
 export { masa as masaTaman } from '/virtual-school/baharu/src/alam.js';
+
+// ---------- Fail lengan tuas sebenar: dua kulit keras, tulang, kertas di dalam, poket label, lubang jari berkeluli ----------
+const LABEL_FAIL = [['ANALISIS', 'PBD'], ['REKOD', 'MARKAH'], ['SURAT', 'MENYURAT'], ['MINIT', 'MESYUARAT'], ['LAPORAN', 'TAHUNAN'], ['EVIDENS', 'MURID'], ['PEKELILING', 'KPM'], ['JADUAL', 'TUGAS']];
+let setFail = null;
+function sediaFail() {
+  if (setFail) return setFail; const r = rawak(611), W = 128, H = 256;
+  const lbl = peta(kanvas(W * 4, H * 2, (x) => LABEL_FAIL.forEach((t, i) => {
+    const X = (i % 4) * W, Y = Math.floor(i / 4) * H; x.fillStyle = '#e9e5d9'; x.fillRect(X, Y, W, H); for (let k = 0; k < 700; k++) { x.fillStyle = `rgba(110,92,64,${r() * 0.09})`; x.fillRect(X + r() * W, Y + r() * H, 2, 1); }
+    x.fillStyle = ['#8c3b32', '#2f5674', '#4d6b3e', '#9a7428'][i % 4]; x.fillRect(X, Y, W, 24);
+    x.save(); x.translate(X + W / 2, Y + 138); x.rotate(PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#20242a'; let z = 34; do { x.font = `700 ${z}px "Segoe UI", Roboto, sans-serif`; z -= 2; } while (x.measureText(t[0] + ' ' + t[1]).width > 190 && z > 12); x.fillText(t[0] + ' ' + t[1], 0, -14); x.font = '500 22px "Segoe UI", Roboto, sans-serif'; x.fillStyle = '#56504a'; x.fillText('SMK BUGAYA II  2026', 0, 28); x.restore();
+    const g = x.createLinearGradient(X, 0, X + W, 0); g.addColorStop(0, 'rgba(0,0,0,.18)'); g.addColorStop(0.3, 'rgba(255,255,255,.14)'); g.addColorStop(0.42, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = g; x.fillRect(X, Y, W, H);      // kilat poket plastik
+  })));
+  lbl.wrapS = lbl.wrapT = T.ClampToEdgeWrapping;
+  const butir = peta(kanvas(128, 128, (x) => { x.fillStyle = '#888'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 2600; i++) { x.fillStyle = r() < 0.5 ? '#a8a8a8' : '#6a6a6a'; x.fillRect(r() * 128, r() * 128, 2, 2); } }), false);
+  const kertas = peta(kanvas(128, 64, (x) => { x.fillStyle = '#e8e1cf'; x.fillRect(0, 0, 128, 64); for (let i = 0; i < 128; i++) { x.fillStyle = `rgba(92,74,48,${r() * 0.3})`; x.fillRect(i, 0, 1, 64); } }));
+  const badan = mergeGeometries([new T.BoxGeometry(0.11, 1, 1).translate(-0.445, 0, 0), new T.BoxGeometry(0.11, 1, 1).translate(0.445, 0, 0), new T.BoxGeometry(0.8, 1, 0.05).translate(0, 0, 0.465)]);
+  const isi = new T.BoxGeometry(0.74, 0.925, 0.86).translate(0, -0.012, 0.005);
+  const bb = bahan({ roughness: 0.6, bumpMap: butir, bumpScale: 0.6 }), bk = bahan({ map: kertas, roughness: 0.95 }), bl = bahan({ map: lbl, roughness: 0.4 });
+  bl.onBeforeCompile = (x) => { x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vMapUv*vec2(.25,.5)+aF;'); }; bl.customProgramCacheKey = () => 'labelFail';
+  return (setFail = { badan, isi, bb, bk, bl, label: new T.PlaneGeometry(0.72, 0.52), cincin: new T.TorusGeometry(0.0135, 0.0036, 10, 24), lubang: new T.CircleGeometry(0.0125, 24), rivet: new T.SphereGeometry(0.0042, 10, 8), logam: bahan({ color: '#cfd3d6', roughness: 0.24, metalness: 1 }), gelap: bahan({ color: '#08090a', roughness: 1 }) });
+}
+/** Fail pada para. L: [{ p: pusat, r: [x, y, z], s: [tebal, tinggi, dalam], w: warna }]; tulang menghadap +z. */
+export function jejaringFail(L, benih = 1) {
+  const S = sediaFail(), g = new T.Group(), r = rawak(benih * 53 + 5), n = L.length, o = new T.Object3D(), m = new T.Matrix4(), aF = new Float32Array(n * 2), geoL = S.label.clone();
+  const inst = (geo, mat, jum, bayang) => { const q = new T.InstancedMesh(geo, mat, jum); q.castShadow = bayang; q.receiveShadow = true; g.add(q); return q; };
+  const B = inst(S.badan, S.bb, n, true), K = inst(S.isi, S.bk, n, false), Lb = inst(geoL, S.bl, n, false), C = inst(S.cincin, S.logam, n, false), H = inst(S.lubang, S.gelap, n, false), V = inst(S.rivet, S.logam, n * 2, false);
+  L.forEach((f, i) => {
+    o.position.set(...f.p); o.rotation.set(...(f.r || [0, 0, 0])); o.scale.set(1, 1, 1); o.updateMatrix(); const asas = o.matrix.clone(), [a, b, c] = f.s;
+    const letak = (q, j, x, y, z, sx = 1, sy = 1, sz = 1) => q.setMatrixAt(j, m.copy(asas).multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(sx, sy, sz))));
+    letak(B, i, 0, 0, 0, a, b, c); B.setColorAt(i, new T.Color(f.w)); letak(K, i, 0, 0, 0, a, b, c); letak(Lb, i, 0, b * 0.13, c * 0.4925 + 0.0016, a, b, 1);
+    letak(C, i, 0, -b * 0.27, c * 0.4925 + 0.002); letak(H, i, 0, -b * 0.27, c * 0.4925 + 0.0012); for (const e of [0, 1]) letak(V, i * 2 + e, 0, -b * (0.38 + e * 0.055), c * 0.4925);
+    const d = (r() * 8) | 0; aF[i * 2] = (d % 4) * 0.25; aF[i * 2 + 1] = 0.5 - Math.floor(d / 4) * 0.5;
+  });
+  geoL.setAttribute('aF', new T.InstancedBufferAttribute(aF, 2)); for (const q of g.children) { q.instanceMatrix.needsUpdate = true; q.computeBoundingSphere(); }
+  return g;
+}

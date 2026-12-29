@@ -3,7 +3,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tekstur, hdri, bahan, cahaya, kayu, jejaring, kotak, banyak, papan, pantulan, rawak, rata, matahari } from '/virtual-school/baharu/src/alat.js';
-import { pokokPasu } from '/virtual-school/baharu/src/pasu.js';
+import { pokokPasu, kurungDaun } from '/virtual-school/baharu/src/pasu.js';
 import { unitHolo, skrinHolo, apungHolo, dindingKaca, jam } from './holo.js';
 import { parket, tepiDinding, silingHalus, kain as kainTenun, taman, masaTaman, cerahDaun, jejaringBuku, timbunBuku, isiPara } from './rupa.js';
 import { TINGGI as H, LEBAR_PINTU as LP, TINGGI_PINTU as TP, LORONG, SOFA, BIDANG, BILIK, SUBJEK, KETUA, keDunia, kotakDunia } from './susun.js';
@@ -149,7 +149,7 @@ export async function bina(s) {
     const s4 = [P(-0.8, -1.1), P(0.8, -1.1), P(-0.8, 0.4), P(0.8, 0.4)]; halang[id].push({ x1: Math.min(...s4.map((v) => v.x)), x2: Math.max(...s4.map((v) => v.x)), z1: Math.min(...s4.map((v) => v.z)), z2: Math.max(...s4.map((v) => v.z)) });
     const D = (v) => keDunia(b, v.x, v.z); ketua[d.id] = { duduk: D(P(0, tulis ? -0.6 : -0.7)), meja: { jenis: d.kerja, y: tulis ? 0.771 : 0.778, ...D(P(tulis ? -0.02 : 0, tulis ? -0.19 : -0.22)) }, berdiri: D(P(0, -0.5)), depan: D(P(0, 1.05)), yaw: b.ry + r, yawDepan: b.ry + r + PI };
   }
-  function pasu(g, x, z, k = 1, b = 7, w = '#d8d2c6') { const p = cerahDaun(pokokPasu(b, k, w)); p.position.set(x, 0, z); g.add(p); bayang(g, x, z, 1.1 * k, 1.1 * k); }
+  function pasu(g, x, z, k = 1, b = 7, w = '#d8d2c6') { const p = cerahDaun(pokokPasu(b, k, w)); p.position.set(x, 0, z); g.add(p); const b_ = BILIK[Object.keys(G).find((i) => G[i] === g)]; if (b_) kurungDaun(p, { x1: 0.18 - b_.w / 2, x2: b_.w / 2 - 0.18, z1: 0.18 - b_.d / 2, z2: b_.d / 2 - 0.18 }); bayang(g, x, z, 1.1 * k, 1.1 * k); }
   function bingkaiGambar(g, x, y, z, ry, l, t, peta) { const q = kump(g, x, z, ry, y); q.add(bulat(l + 0.08, t + 0.08, 0.035, M.gelap, 0, 0, 0.018, 0.008), jejaring(new T.PlaneGeometry(l, t), bahan({ map: peta, roughness: 0.75 }), 0, 0, 0.037, false)); return q; }
   function radas(g, x, y, z, r, t, w) {      // silinder kaca berisi cecair
     g.add(jejaring(new T.LatheGeometry([[0, 0], [r, 0], [r, t], [r * 1.07, t], [r * 1.02, t * 0.985], [r * 0.94, t * 0.97], [r * 0.94, 0.008], [0, 0.008]].map((p) => new T.Vector2(...p)), 28), bahan({ color: '#e8f4f8', roughness: 0.04, transparent: true, opacity: 0.3, depthWrite: false }), x, y, z, false), silinder(r * 0.92, r * 0.92, t * 0.55, bahan({ color: w, roughness: 0.12, transparent: true, opacity: 0.82 }), x, y + t * 0.29, z)); }

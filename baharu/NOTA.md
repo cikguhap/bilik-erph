@@ -34,3 +34,9 @@
 ## 2.3.0 (paparan hologram)
 
 - Panel daripada skrin hologram menggunakan gaya hologram (index.html) dengan garisan imbasan dan pancaran (`gaya.css`); jangan timpa `#fail .kertas` dengan gaya gelap biasa.
+
+## 2.10.0
+- Daun pokok pasu dikurung di dalam bilik (`kurungDaun`).
+- Buku dan fail lebih realistik (`rupa.js`).
+- NPC boleh bersuara: klip MP3 dalam `virtual-school/baharu/suara/` (ElevenLabs, dijana awal; tiada kunci API di laman).
+- Avatar berdiri lebih jauh dari skrin hologram dan menghulur tangan; zum skrin dikurangkan.

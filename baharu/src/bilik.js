@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { LAJU_JALAN, LAJU_LARI, KEPALA, PAKAIAN } from '/virtual-school/baharu/src/avatar.js';
 import { TARI, LUCU, sahTari } from '/virtual-school/baharu/src/tari.js';
 import { wataktersimpan, kongsiWatak, pemilihWatak } from '/virtual-school/baharu/src/watak.js';
+import { ucap, henti as hentiSuara, gelembungBersuara } from '/virtual-school/baharu/src/suara.js';
 import { sapa, ialahMurid } from '/virtual-school/baharu/src/sapaan.js';
 import { buatRakan } from '/virtual-school/baharu/src/rakan.js';
 import { CERAH, TINGGI, BIDANG, BILIK, SUBJEK, KETUA, keDunia, bilikDi, boleh, laluanKe } from './susun.js';
@@ -140,6 +141,7 @@ let el, pemasa, KAD, panelBuka, adaPanel, panelDibuka, panelAtas;
 
 function taip(i) {
   i = sapa(i, profil.peranan);
+  dialog && ucap('erph/' + dialog.guru.id, i, dialog.namaPemain, { utama: true });
   clearInterval(jamTaip), teksPenuh = i;
   let t = el("dlgTeks"), e = i.replace(/\*\*/g, ""), n = 0;
   t.textContent = "", jamTaip = setInterval(() => {
@@ -190,7 +192,7 @@ function mulaDialog(i) {
   t.style.setProperty("--warna", i.warna), el("dlgNama").textContent = i.guru.nama, el("dlgPeranan").textContent = i.guru.peranan, el("dlgAv").textContent = i.guru.nama.replace(/^(sir|cikgu)\s+/i, "").charAt(0), el("dlgInput").value = "", el("dlgInput").placeholder = "Tanya guna kata kunci, cth: auto, folder, " + i.subjek[0], jawabDialog(DIALOG[i.guru.id].sapaan(i.namaPemain)), pilihanDialog(), t._onTutup = () => {
     clearInterval(jamTaip);
     let e = dialog;
-    dialog = null, e && e.tutup();
+    dialog = null, hentiSuara(), e && e.tutup();
   }, bukaPanel("dialog", el("dlgTeks"));
 }
 function tutupBual() {
@@ -235,7 +237,7 @@ function tukarKawasan(i) {
   if (i === kawasan.id) return;
   kawasan = BILIK[i], dunia.tunjuk(i), el("lokasi").textContent = kawasan.nama, mod === "main" && tunjukPetunjuk();
   let t = ketuaBilik(i);
-  t && t.w && mod === "main" && bual !== t && jam() - t.sapa > 25 && (t.sapa = jam(), t.w.cakap(sapa(DIALOG[t.d.id].gelembung(), profil.peranan), 4), t.w.lambai(1.8));
+  t && t.w && mod === "main" && bual !== t && jam() - t.sapa > 25 && (t.sapa = jam(), t.w.cakap(gelembungBersuara('erph/' + t.d.id, sapa(DIALOG[t.d.id].gelembung(), profil.peranan)), 4), t.w.lambai(1.8));
 }
 function henti(i = false) {
   let t = laluan.selesai;
@@ -262,7 +264,7 @@ function keHologram(i, t) {
   }
   let e = dunia.hologram.find((a) => a.di === i && a.subjek === t);
   if (!e) return;
-  let n = BILIK[i], s = -n.d / 2 + 1.0, r = keDunia(n, e.lx, s);
+  let n = BILIK[i], s = -n.d / 2 + 0.35 + JARAK_SENTUH, r = keDunia(n, e.lx, s);
   boleh(r.x, r.z) || (r = keDunia(n, 0, s)), jalanKe(cariLaluan(r.x, r.z), { hadap: Math.PI + n.ry }).then((a) => {
     a && mod === "main" && tekanHologram(e);
   });
@@ -753,6 +755,8 @@ function kemasAksi() {
   }
 }
 // Menekan skrin: telunjuk lurus, jari lain dilipat, siku bengkok; hujung telunjuk menuju ke titik sebenar pada panel, badan dan kepala kekal tegak, kamera beralih ke sisi.
+/** Jarak pusat badan avatar ke skrin semasa menekan (m): lengan hampir lurus, hujung telunjuk tepat di skrin. */
+const JARAK_SENTUH = 0.6;
 let sentuhan = null; const mudahT = (k) => k * k * (3 - 2 * k);
 function tekanHologram(i) {
   if (sentuhan) return; henti(false); const h = BILIK[i.di].ry + Math.PI; arah.yaw = h; arah.hadap = null; kekunci.clear();
@@ -763,8 +767,8 @@ function tekanHologram(i) {
 function kemasSentuhan(dt) {
   const S = sentuhan; if (!S) return; S.t += dt; const t = S.t, i = S.i, k = i.kump, q = k.getWorldQuaternion(new Quaternion()), v = (x, y, z) => new Vector3(x, y, z).applyQuaternion(q), had1 = (u) => Math.min(1, Math.max(0, u)), w = t < 1.2 ? mudahT(had1(t / 0.38)) : 1 - mudahT(had1((t - 1.45) / 0.35)), lurus = t < 1.2 ? mudahT(had1((t - 0.27) / 0.58)) : 1 - mudahT(had1((t - 1.2) / 0.4)), dalam = had1((t - 0.85) / 0.14) * 0.065;
   const p = k.getWorldPosition(new Vector3()); p.y = Math.min(i.asasY + 0.3, Math.max(i.asasY - 0.36, 1.42)); p.add(v(0.13, 0, 0)); S.p ??= p.clone();      // paras bahu, dalam had panel
-  // Melangkah sedikit ke depan supaya siku kekal bengkok semasa menyentuh, kemudian undur semula (kekal di luar halangan selepas selesai).
-  S.asal ??= pemain.g.position.clone(); S.langkah ??= Math.max(0, Math.min(0.26, v(0, 0, 1).dot(S.asal.clone().sub(S.p)) - 0.42));
+  // Badan kekal sejauh JARAK_SENTUH dari skrin; hanya lengan dihulur. Skrin yang timbul tidak sampai ke badan.
+  S.asal ??= pemain.g.position.clone(); S.langkah ??= Math.max(-0.2, Math.min(0.1, v(0, 0, 1).dot(S.asal.clone().sub(S.p)) - JARAK_SENTUH));
   pemain.g.position.copy(S.asal).add(v(0, 0, -S.langkah * w));
   pemain.capai({ w, condong: 0, Right: { w: 1, lurus, neutral: 1, p: S.p, pj: S.p.clone().add(v(0, 0, 0.066 - dalam)), f: v(0, 0.5, -0.86), t: v(-0.15, -0.62, -0.78), j: 0.15, tunjuk: 1 } });
   if (t > 0.99 && !S.siap) { S.siap = 1; i.tekan = 1; window.Bunyi && Bunyi.tekan(); }
@@ -1024,7 +1028,7 @@ function bingkai(i) {
     l < a && (a = l, r = o);
   }
   window.__hz && el("fail").hidden && performance.now() - window.__hzT > 1500 && (window.__hz = null);
-  for (let o of dunia.hologram) o.terang += ((o === r ? 1 : 0) - o.terang) * Math.min(1, t * 5), o.tekan = Math.max(0, o.tekan - t * 3), o.zk += ((window.__hz === o ? 1 : 0) - o.zk) * Math.min(1, t * 4), o.kump.scale.setScalar(1 + o.zk * 0.3), o.kump.position.z = o.asasZ + o.zk * 0.45, o.kump.position.y = o.asasY + Math.sin(e * 1.6 + o.i) * 0.025 + o.zk * 0.12, o.panel.scale.setScalar(1 + o.terang * 0.06 + Math.sin(o.tekan * Math.PI) * 0.1), o.panel.material.opacity = 0.94 + o.terang * 0.06, o.halo.material.opacity = 0.16 + o.terang * 0.3 + o.tekan * 0.3;
+  for (let o of dunia.hologram) o.terang += ((o === r ? 1 : 0) - o.terang) * Math.min(1, t * 5), o.tekan = Math.max(0, o.tekan - t * 3), o.zk += ((window.__hz === o ? 1 : 0) - o.zk) * Math.min(1, t * 4), o.kump.scale.setScalar(1 + o.zk * 0.2), o.kump.position.z = o.asasZ + o.zk * 0.06, o.kump.position.y = o.asasY + Math.sin(e * 1.6 + o.i) * 0.025 + o.zk * 0.12, o.panel.scale.setScalar(1 + o.terang * 0.06 + Math.sin(o.tekan * Math.PI) * 0.1), o.panel.material.opacity = 0.94 + o.terang * 0.06, o.halo.material.opacity = 0.16 + o.terang * 0.3 + o.tekan * 0.3;
   penanda.visible && penanda.scale.setScalar(1 + Math.sin(e * 6) * 0.08), kemasKetua(t, e), gerakKamera(t, e), KesanBingkai(t, e), bergerak() && rakan.kemas(t, e);
   for (const f of dunia.gerak) f(e);
   dunia.kelihatan();
@@ -1040,7 +1044,7 @@ function kemasKetua(i, t) {
   for (let s of ketua) {
     if (!s.w) continue;
     let r = s.tp, a = s.keadaan === "berdiri" || s.ny, o = s.pp ? s.pp : a ? r.berdiri : r.duduk, l = s.w.g.position, c = Math.min(1, i * (s.pp ? 14 : 4));
-    l.x += (o.x - l.x) * c, l.z += (o.z - l.z) * c, s.yaw += beza(s.yaw, s.ppYaw != null ? s.ppYaw : a ? Math.atan2(e.x - l.x, e.z - l.z) : r.yaw) * Math.min(1, i * 6), s.w.g.rotation.y = s.yaw, !a && s.w.aksiKini() !== "duduk_kerusi" && Math.hypot(o.x - l.x, o.z - l.z) < 0.12 && s.w.aksi("duduk_kerusi", t), n && kawasan.id === s.d.bilik && bual !== s ? (t - s.tepukAkhir > 2.6 && (s.tepukAkhir = t, s.w.tepuk(2.2)), s.reaksi !== pemain.aksiKini() && (s.reaksi = pemain.aksiKini(), s.w.cakap(DIALOG[s.d.id].tepuk(), 3))) : n || (s.reaksi = null), (s.w.g.visible = !!window.__lp ? s.w.g.visible : dunia.kumpulan[s.d.bilik].visible || hangatkan(s, t)) && s.w.anim(i, s.lj || 0, t), s.w.tunjukLabel(bergerak() && kawasan.id === s.d.bilik && bual !== s);
+    l.x += (o.x - l.x) * c, l.z += (o.z - l.z) * c, s.yaw += beza(s.yaw, s.ppYaw != null ? s.ppYaw : a ? Math.atan2(e.x - l.x, e.z - l.z) : r.yaw) * Math.min(1, i * 6), s.w.g.rotation.y = s.yaw, !a && s.w.aksiKini() !== "duduk_kerusi" && Math.hypot(o.x - l.x, o.z - l.z) < 0.12 && s.w.aksi("duduk_kerusi", t), n && kawasan.id === s.d.bilik && bual !== s ? (t - s.tepukAkhir > 2.6 && (s.tepukAkhir = t, s.w.tepuk(2.2)), s.reaksi !== pemain.aksiKini() && (s.reaksi = pemain.aksiKini(), s.w.cakap(gelembungBersuara('erph/' + s.d.id, DIALOG[s.d.id].tepuk()), 3))) : n || (s.reaksi = null), (s.w.g.visible = !!window.__lp ? s.w.g.visible : dunia.kumpulan[s.d.bilik].visible || hangatkan(s, t)) && s.w.anim(i, s.lj || 0, t), s.w.tunjukLabel(bergerak() && kawasan.id === s.d.bilik && bual !== s);
   }
   if (bual && bual.w && Math.hypot(e.x - bual.w.g.position.x, e.z - bual.w.g.position.z) > 3.2 && tutupBual(), cahayaTari) {
     let s = cahayaTari.userData;
