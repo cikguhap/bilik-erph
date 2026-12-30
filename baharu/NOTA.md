@@ -40,3 +40,8 @@
 - Buku dan fail lebih realistik (`rupa.js`).
 - NPC boleh bersuara: klip MP3 dalam `virtual-school/baharu/suara/` (ElevenLabs, dijana awal; tiada kunci API di laman).
 - Avatar berdiri lebih jauh dari skrin hologram dan menghulur tangan; zum skrin dikurangkan.
+
+## 2.11.0
+- Pentas konsert Bilik Bahasa menggunakan model Blender `aset/pentas.glb` (pelantar, latar, menara lampu, gelang kekuda, pembesar suara). Jana semula: `python3 alat/bina-pentas.py aset/pentas.glb` (perlukan `pip install bpy`), kemudian mampatkan: `npx gltfpack -i aset/pentas.glb -o aset/pentas.glb -kn -km -cc`.
+- Bentuk asas lama kekal dalam `bilik.js` sebagai sandaran jika fail model gagal dimuatkan.
+- Pancaran lampu sorot dipudarkan supaya penyanyi lebih jelas.

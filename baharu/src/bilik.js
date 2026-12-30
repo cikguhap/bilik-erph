@@ -1,6 +1,8 @@
 // Bilik e-RPH (grafik baharu): pergerakan, hologram subjek, Ketua Bidang, konsert Sir Azwan, Aksi, rakan guru dan sesi.
 // Logik asal dikekalkan; dunia (dunia.js), avatar (orang.js) dan pelukis ialah versi realistik Virtual School.
 import { Quaternion, Scene, Group, Mesh, Color, Vector2, Vector3, Raycaster, MathUtils, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget, HalfFloatType, PCFSoftShadowMap, ACESFilmicToneMapping, SRGBColorSpace, CanvasTexture, AdditiveBlending, DoubleSide, PointLight, SpotLight, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, PlaneGeometry, CircleGeometry, RingGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -389,7 +391,31 @@ function BinaPentas() {
   cin.rotation.x = Math.PI / 2, cin.position.y = 5.6, ps.add(cin), Q.cincin = cin;
   let cl = new Mesh(new TorusGeometry(3.3, 0.03, 8, 72), new MeshBasicMaterial({ color: "#22d3ee", toneMapped: false }));
   cl.rotation.x = Math.PI / 2, cl.position.y = 5.5, ps.add(cl), Q.cincinLed = cl;
+  modelPentas(Q, { tapak, bd, cin });
   return Q;
+}
+/** Model pentas Blender (aset/pentas.glb, dijana oleh alat/bina-pentas.py). Jika gagal dimuatkan, bentuk asas di atas kekal. */
+let fail_pentas = null;
+const muatPentas = () => fail_pentas || (fail_pentas = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL("../../aset/pentas.glb?v=2.11.0", import.meta.url).href).catch((e) => {
+  throw fail_pentas = null, e;
+}));
+function modelPentas(Q, { tapak, bd, cin }) {
+  muatPentas().then((glb) => {
+    const M = {};
+    glb.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const b = o.material, n = b.name;
+      M[n] || (M[n] = n.startsWith("led-") ? new MeshBasicMaterial({ name: n, color: b.color, toneMapped: false }) : new MeshStandardMaterial({ name: n, color: b.color, roughness: b.roughness, metalness: Math.min(b.metalness, 0.6), emissive: b.color, emissiveIntensity: n === "logam" ? 0.22 : 0.5 }));
+      o.material = M[n];
+    });
+    const bahagian = (n) => glb.scene.getObjectByName(n).clone(true);
+    for (const o of tapak.children) o.visible = false;
+    tapak.add(bahagian("tapak"));
+    bd.children[0].visible = false, bd.add(bahagian("latar"));
+    for (const m of Q.lampuMenara.mn) m.children[0].visible = false, m.add(bahagian("menara"));
+    const gelang = bahagian("gelang");
+    gelang.position.y = 5.6, gelang.visible = cin.visible, cin.parent.add(gelang), cin.visible = false, Q.cincin = gelang;
+  }).catch((e) => console.warn("Model pentas tidak dimuatkan:", e.message));
 }
 function PentasMula(a, k) {
   let P = window.__pt;
@@ -546,7 +572,7 @@ function Penonton() {
 }
 /** Penonton dimuatkan awal sebaik sahaja pemain memasuki Bilik Bahasa, supaya mereka sedia apabila lagu bermula. */
 function sediaPenonton() {
-  const P = window.__pt; if (!P || P.pen) return; P.pen = []; const w = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#c084fc", "#fb923c", "#60a5fa", "#f87171"];
+  const P = window.__pt; if (!P || P.pen) return; P.pen = []; muatPentas().catch(() => {}); const w = ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#c084fc", "#fb923c", "#60a5fa", "#f87171"];
   for (let j = 0; j < [8, 10, 12, 14][tahap]; j++) {
     const jenis = ["lelaki", "tudung"][j % 2], n = j / 2 | 0, k = KEPALA[jenis], b = PAKAIAN[jenis], c = w[j % w.length];
     const o = orang({ jenis, k: jenis === "lelaki" ? "L" : "P", kepala: k[n % 4][0], baju: b[(n + 1) % b.length][0], kulit: CERAH, cerah: 1 }, { ringan: true });
@@ -574,7 +600,7 @@ function BinaKesan() {
   kg.translate(0, -0.5, 0);
   let kt2 = kanvas(4, 128, (c, w, h) => {
     let n = c.createLinearGradient(0, 0, 0, h);
-    n.addColorStop(0, "rgba(255,255,255,1)"), n.addColorStop(1, "rgba(255,255,255,.18)"), c.fillStyle = n, c.fillRect(0, 0, w, h);
+    n.addColorStop(0, "rgba(255,255,255,1)"), n.addColorStop(1, "rgba(255,255,255,.04)"), c.fillStyle = n, c.fillRect(0, 0, w, h);
   }), tb = cahayaBulat(), bg = new PlaneGeometry(1.4, 1.4);
   bg.rotateX(-Math.PI / 2);
   let kon = [[-1.5, -1.1], [1.5, -1.1], [-1.3, 1.2], [1.3, 1.2], [0, -1.8]].map(([ox, oz]) => {
@@ -606,7 +632,7 @@ function KesanBingkai(i, t) {
         let sd = j * 1.9 + t * (0.7 + 0.13 * j), tx = q.x + Math.cos(sd) * 0.55, tz = q.z + Math.sin(sd * 1.3) * 0.5, d = P.v.set(tx - o.ax, q.y + 0.02 - o.ay, tz - o.az), L = d.length();
         d.multiplyScalar(1 / L), o.m.position.set(o.ax, o.ay, o.az), o.m.scale.set(1, L, 1), o.m.quaternion.setFromUnitVectors(P.bawah, d);
         let col = o.m.material.color.setHSL((j * 0.21 + Math.floor(bt) * 0.137) % 1, 1, 0.55);
-        o.m.material.opacity = P.k * (0.16 + 0.1 * pl), o.b.material.color.copy(col), o.b.material.opacity = P.k * (0.55 + 0.4 * pl), o.b.position.set(tx, q.y + 0.03, tz), o.lamp.material.color.copy(col);
+        o.m.material.opacity = P.k * (0.13 + 0.08 * pl), o.b.material.color.copy(col), o.b.material.opacity = P.k * (0.55 + 0.4 * pl), o.b.position.set(tx, q.y + 0.03, tz), o.lamp.material.color.copy(col);
       });
     }
   }
