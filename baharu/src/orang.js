@@ -45,7 +45,7 @@ export function orang(watak, { ringan = false } = {}) {
   function tetapkan(w) {
     const v = ++versi; beratur++; giliran = giliran.then(async () => {
       if (v !== versi) return; const a = av && av.k === w.k ? av : Object.assign(await avatarModular(w.k), { k: w.k }); if (v !== versi) { if (a !== av) a.buang(); return; }
-      if (ringan) a.ringan(true); if (await a.pakai([w.kepala, w.baju], w.kasut) === false) return; a.kulit(w.kulit); if (w.npc || w.cerah) cerahkan(a, w); if (w.npc) { a.R.larang = 'belakang'; a.R.sopan = 1; } if (v !== versi) { if (a !== av) a.buang(); return; }
+      if (ringan) a.ringan(true); if (await a.pakai([w.kepala, w.baju], w.kasut, w.wajah) === false) return; a.kulit(w.kulit); if (w.npc || w.cerah) cerahkan(a, w); if (w.npc) { a.R.larang = 'belakang'; a.R.sopan = 1; } if (v !== versi) { if (a !== av) a.buang(); return; }
       if (a !== av) { av?.buang(); av = a; a.letak(0, 0, 0); g.add(a.objek); pasangTangan(a); if (w.spek) pasangSpek(a); }
       await new Promise((f) => setTimeout(f, 30));
     }).catch((e) => { console.warn('Avatar gagal dimuatkan', e); }).finally(() => { beratur--; }); return giliran;
